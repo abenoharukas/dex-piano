@@ -1,0 +1,90 @@
+{
+  "suite": "dev_v1",
+  "count": 12,
+  "pieces": [
+    {
+      "file": "01_c_major_scale.mid",
+      "description": "C major scale ascending & descending (white-key thumb crossing / position shift)",
+      "bpm": 108.0,
+      "note_count": 15,
+      "sha256": "4ed7d0f4bd38e0d27f8c7ccdc3756e02a8c69e7176ef4f308ef6c1b474d14c37"
+    },
+    {
+      "file": "02_g_d_major_black_keys.mid",
+      "description": "G major and D major scales testing F#4 and C#5 black-key accuracy",
+      "bpm": 104.0,
+      "note_count": 16,
+      "sha256": "795a3f441fcdbce080c803bcedea74b7817c9f124bfdde840356cd497d40fb4b"
+    },
+    {
+      "file": "03_chromatic_scale.mid",
+      "description": "13-note chromatic scale C4..C5 across all 5 black keys",
+      "bpm": 100.0,
+      "note_count": 13,
+      "sha256": "dfdfacfa671069598286d3b832653a8656caf0bcde7f27798d8609fec343740d"
+    },
+    {
+      "file": "04_repeated_notes.mid",
+      "description": "Same-key rapid repetition on E4 (white) and F#4 (black) at 250 ms and 125 ms",
+      "bpm": 120.0,
+      "note_count": 24,
+      "sha256": "d028af88cb41f663895957a2b8fee55f94034fad6acc0467c1eb6cec2749e82e"
+    },
+    {
+      "file": "05_dyads_and_triads.mid",
+      "description": "2-note dyads and 3-note triads (C major, D minor, D major, C# major)",
+      "bpm": 96.0,
+      "note_count": 21,
+      "sha256": "eb15158ccbedfae3eeaa5720625733ebacd60d7fb5fe0be747af7ddf2f190aca"
+    },
+    {
+      "file": "06_octave_leaps.mid",
+      "description": "Cross-octave alternating leaps spanning C3..C6 (1-octave and 2-octave jumps)",
+      "bpm": 104.0,
+      "note_count": 14,
+      "sha256": "2b8c01f377fad2059e8c32079433edb3986745d21099e8d0346ed9ab6aee9a54"
+    },
+    {
+      "file": "07_velocity_dynamics.mid",
+      "description": "Five-tier dynamic velocity step test (pp=28, mp=52, mf=78, f=102, ff=122)",
+      "bpm": 100.0,
+      "note_count": 20,
+      "sha256": "a57e807179f1298a2f039473113a86e001227e2d93d1772e386156cd2e6f81e1"
+    },
+    {
+      "file": "08_twinkle_twinkle.mid",
+      "description": "Twinkle Twinkle Little Star (42 notes, requires 6th span C4..A4)",
+      "bpm": 108.0,
+      "note_count": 42,
+      "sha256": "b8eeceda9f9a5bd411fbf470b3bcbaf52676570cc0703a396b5c66eb29ff7400"
+    },
+    {
+      "file": "09_ode_to_joy.mid",
+      "description": "Beethoven Ode to Joy complete 16-bar melody (includes G3 below C4)",
+      "bpm": 112.0,
+      "note_count": 62,
+      "sha256": "f4bd8339a57b2065b7fa8e84e40514185b51c9fc51f31ef96360e938abf9a98b"
+    },
+    {
+      "file": "10_jingle_bells.mid",
+      "description": "Jingle Bells 16-bar Chorus (51 notes @ 112 BPM in C4..G4)",
+      "bpm": 112.0,
+      "note_count": 51,
+      "sha256": "14282892754e827627fce4c0e16aae74d6d941a70c884019c1f6faaefacc6ebb"
+    },
+    {
+      "file": "11_bimanual_accompaniment.mid",
+      "description": "Bimanual two-hand piano arrangement (Left Hand C2..G3 bass dyads + Right Hand melody & triad)",
+      "bpm": 100.0,
+      "note_count": 23,
+      "sha256": "08429c21da193738f42fc45b4723c6711c169646b996dac8c62fc6f4b1c3cf94"
+    },
+    {
+      "file": "12_sustain_pedal_etude.mid",
+      "description": "Physical sustain pedal (CC64) damper hold, pedal-change cutoff, and under-pedal re-strike",
+      "bpm": 100.0,
+      "note_count": 12,
+      "sha256": "197fe09053f4c5b750ab6e13812464149fdb2553b0d529ece41093cfa6b89195"
+    }
+  ]
+}

@@ -15,6 +15,8 @@ from typing import Callable
 import mujoco
 import numpy as np
 
+from physics import StribeckFriction
+
 ROOT = Path(__file__).resolve().parent.parent
 SCENE_88_PATH = ROOT / "scene" / "dex5s_piano_88.xml"
 
@@ -65,7 +67,7 @@ IDLE_JOINTS = {
     "right_ring-finger_yaw_joint": 0.0,
     "right_ring-finger_roll2_joint": -0.52,
     "right_ring-finger_roll3_joint": -0.38,
-    "right_little-finger_pitch_joint": 0.0,
+    "right_little-finger_pitch_joint": -0.04,
     "right_little-finger_roll1_joint": -0.06,
     "right_little-finger_yaw_joint": 0.0,
     "right_little-finger_roll2_joint": -0.52,
@@ -81,13 +83,13 @@ READY_POSE: dict[str, dict[str, float]] = {
     "little": {"right_little-finger_roll1_joint": -0.24},
 }
 
-# Strike pose (silicone pad reaches zmin ~ 0.011 m -> ~8 mm key dip, zero joint limit jam)
+# Strike pose calibrated for Unitree SysID v2 Stribeck friction (~7-8 mm key dip, zero joint limit jam)
 PRESS_POSE: dict[str, dict[str, float]] = {
-    "thumb": {"right_thumb_roll_joint": -1.10},
-    "index": {"right_index-finger_roll1_joint": 0.56},
-    "middle": {"right_middle-finger_roll1_joint": 0.56},
-    "ring": {"right_ring-finger_roll1_joint": 0.56},
-    "little": {"right_little-finger_roll1_joint": -0.56},
+    "thumb": {"right_thumb_roll_joint": -1.16},
+    "index": {"right_index-finger_roll1_joint": 0.68},
+    "middle": {"right_middle-finger_roll1_joint": 0.68},
+    "ring": {"right_ring-finger_roll1_joint": 0.68},
+    "little": {"right_little-finger_roll1_joint": -0.68},
 }
 
 # Calibrated pressed pad (x, y) at wrist=(0, 0, 0) in dex5s_piano_88.xml
@@ -348,6 +350,7 @@ def run_jingle_bells(
 
     model = mujoco.MjModel.from_xml_path(str(SCENE_88_PATH))
     data = mujoco.MjData(model)
+    stribeck = StribeckFriction(model)
     init_piano88_state(model, data, score)
 
     key_qadr = {k: int(model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"joint_{k}")]) for k in ALL_KEYS}
@@ -389,6 +392,7 @@ def run_jingle_bells(
             data.ctrl[act_ids[jn]] = val
 
         for _ in range(substeps):
+            stribeck.step_update(model, data)
             mujoco.mj_step(model, data)
 
             for w in data.warning:

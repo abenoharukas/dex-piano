@@ -68,6 +68,7 @@ from jingle_bells import (  # noqa: E402
     init_piano88_state,
 )
 from piano_audio import PianoSynth  # noqa: E402
+from physics import StribeckFriction  # noqa: E402
 
 WHITE_RGBA = (0.96, 0.95, 0.92, 1.0)
 BLACK_RGBA = (0.11, 0.11, 0.13, 1.0)
@@ -83,6 +84,7 @@ def main():
 
     model = mujoco.MjModel.from_xml_path(str(SCENE_88_PATH))
     data = mujoco.MjData(model)
+    stribeck = StribeckFriction(model)
     init_piano88_state(model, data, score)
 
     key_qadr = {k: int(model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"joint_{k}")]) for k in ALL_KEYS}
@@ -137,6 +139,7 @@ def main():
                     data.ctrl[act_ids[jn]] = val
 
                 for _ in range(substeps):
+                    stribeck.step_update(model, data)
                     mujoco.mj_step(model, data)
                     for k in ALL_KEYS:
                         q = float(data.qpos[key_qadr[k]])

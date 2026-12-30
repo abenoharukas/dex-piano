@@ -32,19 +32,21 @@ class _Voice:
     velocity: float
     phase: float = 0.0
     age_s: float = 0.0
+    key_down: bool = True
     released: bool = False
     release_age_s: float = 0.0
     amp_at_release: float = 1.0
 
 
 class PianoSynth:
-    """Thread-safe polyphonic piano synthesizer."""
+    """Thread-safe polyphonic piano synthesizer with physical damper pedal support."""
 
     def __init__(self, sample_rate: int = SAMPLE_RATE, master_gain: float = 0.28):
         self.sample_rate = sample_rate
         self.master_gain = master_gain
         self._lock = threading.Lock()
         self._voices: list[_Voice] = []
+        self._sustain_engaged: bool = False
         self._stream = None
 
     def start(self) -> bool:
@@ -91,9 +93,23 @@ class PianoSynth:
         with self._lock:
             for v in self._voices:
                 if v.midi_note == midi_note and not v.released:
-                    v.released = True
-                    v.release_age_s = 0.0
-                    v.amp_at_release = self._sustain_env(v.age_s, v.freq)
+                    v.key_down = False
+                    if not self._sustain_engaged:
+                        v.released = True
+                        v.release_age_s = 0.0
+                        v.amp_at_release = self._sustain_env(v.age_s, v.freq)
+
+    def set_sustain(self, engaged: bool) -> None:
+        """Update damper pedal state from physical pedal position (never triggers Note-On)."""
+        with self._lock:
+            was_engaged = self._sustain_engaged
+            self._sustain_engaged = bool(engaged)
+            if was_engaged and not self._sustain_engaged:
+                for v in self._voices:
+                    if not v.key_down and not v.released:
+                        v.released = True
+                        v.release_age_s = 0.0
+                        v.amp_at_release = self._sustain_env(v.age_s, v.freq)
 
     @staticmethod
     def _sustain_env(age_s: float, freq: float) -> float:

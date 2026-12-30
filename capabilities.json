@@ -1,0 +1,2295 @@
+{
+  "schema_version": "dex5s_piano_capabilities_v1",
+  "generated_at_epoch_s": 1798604930.392,
+  "calibration_wall_time_s": 52.58,
+  "total_simulation_trials": 1377,
+  "control_hz": 50.0,
+  "model_fingerprint": {
+    "scene_file": "dex5s_piano_88.xml",
+    "scene_sha256": "f675f0c7db8cd3c50ef73129db321d46db685f84d4874d8e7e032ee0a147b7a3",
+    "sysid_file": "dex5s_sysid_v2.json",
+    "sysid_sha256": "bb1bcbee6dbf5d601f49b953bb5ee0dfb177f048d77dd4ce7a9cb673c82f76fa",
+    "friction_mode": "stribeck",
+    "control_hz": 50.0,
+    "sim_timestep_s": 0.002,
+    "press_angle_rad": 0.026,
+    "release_angle_rad": 0.011,
+    "fingerprint_sha256": "eaecab1362a65bfe56f9dbbbe9588b26251c337a436b8a848461bc2a87e04354"
+  },
+  "initial_state": {
+    "wrist_xyz_m": [
+      0.0,
+      0.0,
+      0.01
+    ],
+    "hand_joints_rad": {
+      "right_thumb_pitch_joint": -0.05,
+      "right_thumb_roll_joint": -0.25,
+      "right_thumb_yaw1_joint": 0.45,
+      "right_thumb_yaw2_joint": -0.1,
+      "right_thumb_yaw3_joint": -0.1,
+      "right_index-finger_roll1_joint": 0.06,
+      "right_index-finger_yaw_joint": 0.0,
+      "right_index-finger_roll2_joint": -0.52,
+      "right_index-finger_roll3_joint": -0.38,
+      "right_middle-finger_roll1_joint": 0.06,
+      "right_middle-finger_yaw_joint": 0.0,
+      "right_middle-finger_roll2_joint": -0.52,
+      "right_middle-finger_roll3_joint": -0.38,
+      "right_ring-finger_roll1_joint": 0.06,
+      "right_ring-finger_yaw_joint": 0.0,
+      "right_ring-finger_roll2_joint": -0.52,
+      "right_ring-finger_roll3_joint": -0.38,
+      "right_little-finger_pitch_joint": -0.04,
+      "right_little-finger_roll1_joint": -0.06,
+      "right_little-finger_yaw_joint": 0.0,
+      "right_little-finger_roll2_joint": -0.52,
+      "right_little-finger_roll3_joint": -0.38
+    }
+  },
+  "single_finger": {
+    "thumb": {
+      "white": {
+        "feasible": true,
+        "ref_key": "C4",
+        "cs4_cross_verified": null,
+        "samples_tested": 113,
+        "valid_sample_count": 67,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0015,
+          "target_y_m": 0.016,
+          "wrist_z_m": 0.0065,
+          "press_delta_rad": 1.08,
+          "boundary_margin_score": 1.404,
+          "reference_sample_id": "cal_00108"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.0015,
+            0.0015
+          ],
+          "target_y_range_m": [
+            0.012,
+            0.022
+          ],
+          "wrist_z_range_m": [
+            0.0035,
+            0.0065
+          ],
+          "press_delta_range_rad": [
+            1.0,
+            1.08
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 120.0,
+          "attack_latency_min_max_ms": [
+            92.0,
+            192.0
+          ],
+          "release_to_threshold_ms": 91.0,
+          "release_to_full_rest_ms": 105.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.9288,
+            "angular_vel_rad_s": 0.4794,
+            "midi_velocity": 78,
+            "attack_latency_ms": 192.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 1.0152,
+            "angular_vel_rad_s": 0.3987,
+            "midi_velocity": 69,
+            "attack_latency_ms": 142.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 1.08,
+            "angular_vel_rad_s": 1.5863,
+            "midi_velocity": 127,
+            "attack_latency_ms": 120.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 1.1664,
+            "angular_vel_rad_s": 2.393,
+            "midi_velocity": 127,
+            "attack_latency_ms": 104.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 1.2528,
+            "angular_vel_rad_s": 1.0899,
+            "midi_velocity": 120,
+            "attack_latency_ms": 92.0
+          }
+        ]
+      },
+      "black": {
+        "feasible": true,
+        "ref_key": "Fs4",
+        "cs4_cross_verified": true,
+        "samples_tested": 113,
+        "valid_sample_count": 99,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.001,
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.9,
+          "boundary_margin_score": 1.558,
+          "reference_sample_id": "cal_00219"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.001,
+            0.001
+          ],
+          "target_y_range_m": [
+            0.068,
+            0.084
+          ],
+          "wrist_z_range_m": [
+            0.0105,
+            0.0135
+          ],
+          "press_delta_range_rad": [
+            0.9,
+            0.98
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 116.0,
+          "attack_latency_min_max_ms": [
+            84.0,
+            192.0
+          ],
+          "release_to_threshold_ms": 79.0,
+          "release_to_full_rest_ms": 89.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.774,
+            "angular_vel_rad_s": 0.5443,
+            "midi_velocity": 85,
+            "attack_latency_ms": 192.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.846,
+            "angular_vel_rad_s": 1.2134,
+            "midi_velocity": 124,
+            "attack_latency_ms": 140.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.9,
+            "angular_vel_rad_s": 2.0438,
+            "midi_velocity": 127,
+            "attack_latency_ms": 116.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.972,
+            "angular_vel_rad_s": 2.1064,
+            "midi_velocity": 127,
+            "attack_latency_ms": 94.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 1.044,
+            "angular_vel_rad_s": 1.359,
+            "midi_velocity": 127,
+            "attack_latency_ms": 84.0
+          }
+        ]
+      }
+    },
+    "index": {
+      "white": {
+        "feasible": true,
+        "ref_key": "C4",
+        "cs4_cross_verified": null,
+        "samples_tested": 110,
+        "valid_sample_count": 77,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0025,
+          "press_delta_rad": 0.66,
+          "boundary_margin_score": 0.811,
+          "reference_sample_id": "cal_00320"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.0015,
+            0.0015
+          ],
+          "target_y_range_m": [
+            0.014,
+            0.025
+          ],
+          "wrist_z_range_m": [
+            0.0025,
+            0.0055
+          ],
+          "press_delta_range_rad": [
+            0.58,
+            0.66
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 110.0,
+          "attack_latency_min_max_ms": [
+            78.0,
+            168.0
+          ],
+          "release_to_threshold_ms": 95.0,
+          "release_to_full_rest_ms": 109.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5676,
+            "angular_vel_rad_s": 0.4712,
+            "midi_velocity": 77,
+            "attack_latency_ms": 168.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6204,
+            "angular_vel_rad_s": 1.2442,
+            "midi_velocity": 125,
+            "attack_latency_ms": 128.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.66,
+            "angular_vel_rad_s": 1.4498,
+            "midi_velocity": 127,
+            "attack_latency_ms": 110.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.7128,
+            "angular_vel_rad_s": 2.0639,
+            "midi_velocity": 127,
+            "attack_latency_ms": 92.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7656,
+            "angular_vel_rad_s": 2.1333,
+            "midi_velocity": 127,
+            "attack_latency_ms": 78.0
+          }
+        ]
+      },
+      "black": {
+        "feasible": true,
+        "ref_key": "Fs4",
+        "cs4_cross_verified": true,
+        "samples_tested": 113,
+        "valid_sample_count": 93,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "boundary_margin_score": 1.082,
+          "reference_sample_id": "cal_00439"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.001,
+            0.001
+          ],
+          "target_y_range_m": [
+            0.068,
+            0.084
+          ],
+          "wrist_z_range_m": [
+            0.0105,
+            0.0135
+          ],
+          "press_delta_range_rad": [
+            0.56,
+            0.64
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 104.0,
+          "attack_latency_min_max_ms": [
+            72.0,
+            168.0
+          ],
+          "release_to_threshold_ms": 79.0,
+          "release_to_full_rest_ms": 89.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5504,
+            "angular_vel_rad_s": 0.3847,
+            "midi_velocity": 67,
+            "attack_latency_ms": 168.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6016,
+            "angular_vel_rad_s": 0.9868,
+            "midi_velocity": 115,
+            "attack_latency_ms": 124.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.64,
+            "angular_vel_rad_s": 0.7892,
+            "midi_velocity": 104,
+            "attack_latency_ms": 104.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.6912,
+            "angular_vel_rad_s": 2.3296,
+            "midi_velocity": 127,
+            "attack_latency_ms": 86.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7424,
+            "angular_vel_rad_s": 3.1217,
+            "midi_velocity": 127,
+            "attack_latency_ms": 72.0
+          }
+        ]
+      }
+    },
+    "middle": {
+      "white": {
+        "feasible": true,
+        "ref_key": "C4",
+        "cs4_cross_verified": null,
+        "samples_tested": 113,
+        "valid_sample_count": 81,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0005,
+          "press_delta_rad": 0.71,
+          "boundary_margin_score": 1.517,
+          "reference_sample_id": "cal_00547"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.0015,
+            0.0015
+          ],
+          "target_y_range_m": [
+            0.014,
+            0.025
+          ],
+          "wrist_z_range_m": [
+            0.0005,
+            0.0035
+          ],
+          "press_delta_range_rad": [
+            0.63,
+            0.71
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 94.0,
+          "attack_latency_min_max_ms": [
+            66.0,
+            136.0
+          ],
+          "release_to_threshold_ms": 101.0,
+          "release_to_full_rest_ms": 115.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.6106,
+            "angular_vel_rad_s": 1.5178,
+            "midi_velocity": 127,
+            "attack_latency_ms": 136.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6674,
+            "angular_vel_rad_s": 1.7352,
+            "midi_velocity": 127,
+            "attack_latency_ms": 110.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.71,
+            "angular_vel_rad_s": 1.7443,
+            "midi_velocity": 127,
+            "attack_latency_ms": 94.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.7668,
+            "angular_vel_rad_s": 2.1574,
+            "midi_velocity": 127,
+            "attack_latency_ms": 78.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.8236,
+            "angular_vel_rad_s": 3.0959,
+            "midi_velocity": 127,
+            "attack_latency_ms": 66.0
+          }
+        ]
+      },
+      "black": {
+        "feasible": true,
+        "ref_key": "Fs4",
+        "cs4_cross_verified": true,
+        "samples_tested": 113,
+        "valid_sample_count": 93,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "boundary_margin_score": 1.071,
+          "reference_sample_id": "cal_00666"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.001,
+            0.001
+          ],
+          "target_y_range_m": [
+            0.068,
+            0.084
+          ],
+          "wrist_z_range_m": [
+            0.0105,
+            0.0135
+          ],
+          "press_delta_range_rad": [
+            0.56,
+            0.64
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 104.0,
+          "attack_latency_min_max_ms": [
+            72.0,
+            168.0
+          ],
+          "release_to_threshold_ms": 81.0,
+          "release_to_full_rest_ms": 91.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5504,
+            "angular_vel_rad_s": 0.3558,
+            "midi_velocity": 64,
+            "attack_latency_ms": 168.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6016,
+            "angular_vel_rad_s": 0.5114,
+            "midi_velocity": 82,
+            "attack_latency_ms": 122.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.64,
+            "angular_vel_rad_s": 1.4145,
+            "midi_velocity": 127,
+            "attack_latency_ms": 104.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.6912,
+            "angular_vel_rad_s": 2.4532,
+            "midi_velocity": 127,
+            "attack_latency_ms": 86.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7424,
+            "angular_vel_rad_s": 3.2484,
+            "midi_velocity": 127,
+            "attack_latency_ms": 72.0
+          }
+        ]
+      }
+    },
+    "ring": {
+      "white": {
+        "feasible": true,
+        "ref_key": "C4",
+        "cs4_cross_verified": null,
+        "samples_tested": 113,
+        "valid_sample_count": 81,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0005,
+          "press_delta_rad": 0.71,
+          "boundary_margin_score": 1.506,
+          "reference_sample_id": "cal_00774"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.0015,
+            0.0015
+          ],
+          "target_y_range_m": [
+            0.014,
+            0.025
+          ],
+          "wrist_z_range_m": [
+            0.0005,
+            0.0035
+          ],
+          "press_delta_range_rad": [
+            0.63,
+            0.71
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 94.0,
+          "attack_latency_min_max_ms": [
+            66.0,
+            138.0
+          ],
+          "release_to_threshold_ms": 103.0,
+          "release_to_full_rest_ms": 117.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.6106,
+            "angular_vel_rad_s": 1.1099,
+            "midi_velocity": 121,
+            "attack_latency_ms": 138.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6674,
+            "angular_vel_rad_s": 1.7101,
+            "midi_velocity": 127,
+            "attack_latency_ms": 110.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.71,
+            "angular_vel_rad_s": 1.7071,
+            "midi_velocity": 127,
+            "attack_latency_ms": 94.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.7668,
+            "angular_vel_rad_s": 2.1116,
+            "midi_velocity": 127,
+            "attack_latency_ms": 78.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.8236,
+            "angular_vel_rad_s": 3.0524,
+            "midi_velocity": 127,
+            "attack_latency_ms": 66.0
+          }
+        ]
+      },
+      "black": {
+        "feasible": true,
+        "ref_key": "Fs4",
+        "cs4_cross_verified": true,
+        "samples_tested": 113,
+        "valid_sample_count": 93,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "boundary_margin_score": 1.081,
+          "reference_sample_id": "cal_00893"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.001,
+            0.001
+          ],
+          "target_y_range_m": [
+            0.068,
+            0.084
+          ],
+          "wrist_z_range_m": [
+            0.0105,
+            0.0135
+          ],
+          "press_delta_range_rad": [
+            0.56,
+            0.64
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 104.0,
+          "attack_latency_min_max_ms": [
+            74.0,
+            168.0
+          ],
+          "release_to_threshold_ms": 81.0,
+          "release_to_full_rest_ms": 91.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5504,
+            "angular_vel_rad_s": 0.3593,
+            "midi_velocity": 64,
+            "attack_latency_ms": 168.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6016,
+            "angular_vel_rad_s": 1.0014,
+            "midi_velocity": 116,
+            "attack_latency_ms": 124.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.64,
+            "angular_vel_rad_s": 1.5415,
+            "midi_velocity": 127,
+            "attack_latency_ms": 104.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.6912,
+            "angular_vel_rad_s": 2.3548,
+            "midi_velocity": 127,
+            "attack_latency_ms": 86.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7424,
+            "angular_vel_rad_s": 1.847,
+            "midi_velocity": 127,
+            "attack_latency_ms": 74.0
+          }
+        ]
+      }
+    },
+    "little": {
+      "white": {
+        "feasible": true,
+        "ref_key": "C4",
+        "cs4_cross_verified": null,
+        "samples_tested": 113,
+        "valid_sample_count": 84,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.004,
+          "press_delta_rad": 0.66,
+          "boundary_margin_score": 1.05,
+          "reference_sample_id": "cal_01004"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.0015,
+            0.0015
+          ],
+          "target_y_range_m": [
+            0.014,
+            0.025
+          ],
+          "wrist_z_range_m": [
+            0.0025,
+            0.0055
+          ],
+          "press_delta_range_rad": [
+            0.58,
+            0.66
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 116.0,
+          "attack_latency_min_max_ms": [
+            84.0,
+            182.0
+          ],
+          "release_to_threshold_ms": 91.0,
+          "release_to_full_rest_ms": 105.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5676,
+            "angular_vel_rad_s": 0.5594,
+            "midi_velocity": 86,
+            "attack_latency_ms": 182.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6204,
+            "angular_vel_rad_s": 0.9833,
+            "midi_velocity": 115,
+            "attack_latency_ms": 138.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.66,
+            "angular_vel_rad_s": 1.3706,
+            "midi_velocity": 127,
+            "attack_latency_ms": 116.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.7128,
+            "angular_vel_rad_s": 0.8614,
+            "midi_velocity": 109,
+            "attack_latency_ms": 96.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7656,
+            "angular_vel_rad_s": 2.1046,
+            "midi_velocity": 127,
+            "attack_latency_ms": 84.0
+          }
+        ]
+      },
+      "black": {
+        "feasible": true,
+        "ref_key": "Fs4",
+        "cs4_cross_verified": true,
+        "samples_tested": 113,
+        "valid_sample_count": 99,
+        "optimal_operating_point": {
+          "dx_offset_m": 0.0,
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0105,
+          "press_delta_rad": 0.64,
+          "boundary_margin_score": 1.333,
+          "reference_sample_id": "cal_01114"
+        },
+        "safe_region_bounds": {
+          "dx_range_m": [
+            -0.001,
+            0.001
+          ],
+          "target_y_range_m": [
+            0.068,
+            0.084
+          ],
+          "wrist_z_range_m": [
+            0.0105,
+            0.0135
+          ],
+          "press_delta_range_rad": [
+            0.56,
+            0.64
+          ]
+        },
+        "timing_ms": {
+          "nominal_attack_latency_ms": 92.0,
+          "attack_latency_min_max_ms": [
+            68.0,
+            136.0
+          ],
+          "release_to_threshold_ms": 87.0,
+          "release_to_full_rest_ms": 97.0
+        },
+        "velocity_response": [
+          {
+            "attack_ramp_s": 0.11,
+            "press_delta_rad": 0.5504,
+            "angular_vel_rad_s": 0.9897,
+            "midi_velocity": 116,
+            "attack_latency_ms": 136.0
+          },
+          {
+            "attack_ramp_s": 0.075,
+            "press_delta_rad": 0.6016,
+            "angular_vel_rad_s": 1.7747,
+            "midi_velocity": 127,
+            "attack_latency_ms": 106.0
+          },
+          {
+            "attack_ramp_s": 0.055,
+            "press_delta_rad": 0.64,
+            "angular_vel_rad_s": 2.445,
+            "midi_velocity": 127,
+            "attack_latency_ms": 92.0
+          },
+          {
+            "attack_ramp_s": 0.035,
+            "press_delta_rad": 0.6912,
+            "angular_vel_rad_s": 2.7442,
+            "midi_velocity": 127,
+            "attack_latency_ms": 78.0
+          },
+          {
+            "attack_ramp_s": 0.022,
+            "press_delta_rad": 0.7424,
+            "angular_vel_rad_s": 3.9122,
+            "midi_velocity": 127,
+            "attack_latency_ms": 68.0
+          }
+        ]
+      }
+    }
+  },
+  "left_hand_and_pedal": {
+    "left_hand_single_finger": {
+      "thumb": {
+        "white": {
+          "feasible": true,
+          "ref_key": "C2",
+          "pad_xy_rel_c2_m": [
+            0.0295,
+            -0.0722
+          ],
+          "target_y_m": 0.016,
+          "wrist_z_m": 0.0065,
+          "press_delta_rad": 1.08,
+          "attack_latency_ms": 120.0
+        },
+        "black": {
+          "feasible": true,
+          "ref_key": "Fs2",
+          "pad_xy_rel_c2_m": [
+            0.0295,
+            -0.0722
+          ],
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.9,
+          "attack_latency_ms": 120.0
+        }
+      },
+      "index": {
+        "white": {
+          "feasible": true,
+          "ref_key": "C2",
+          "pad_xy_rel_c2_m": [
+            -0.004,
+            0.0058
+          ],
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0025,
+          "press_delta_rad": 0.66,
+          "attack_latency_ms": 110.0
+        },
+        "black": {
+          "feasible": true,
+          "ref_key": "Fs2",
+          "pad_xy_rel_c2_m": [
+            -0.004,
+            0.0058
+          ],
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "attack_latency_ms": 104.0
+        }
+      },
+      "middle": {
+        "white": {
+          "feasible": true,
+          "ref_key": "C2",
+          "pad_xy_rel_c2_m": [
+            -0.0282,
+            0.0189
+          ],
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0005,
+          "press_delta_rad": 0.71,
+          "attack_latency_ms": 94.0
+        },
+        "black": {
+          "feasible": true,
+          "ref_key": "Fs2",
+          "pad_xy_rel_c2_m": [
+            -0.0282,
+            0.0189
+          ],
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "attack_latency_ms": 104.0
+        }
+      },
+      "ring": {
+        "white": {
+          "feasible": true,
+          "ref_key": "C2",
+          "pad_xy_rel_c2_m": [
+            -0.0524,
+            0.0102
+          ],
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.0005,
+          "press_delta_rad": 0.71,
+          "attack_latency_ms": 94.0
+        },
+        "black": {
+          "feasible": true,
+          "ref_key": "Fs2",
+          "pad_xy_rel_c2_m": [
+            -0.0524,
+            0.0102
+          ],
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0135,
+          "press_delta_rad": 0.64,
+          "attack_latency_ms": 106.0
+        }
+      },
+      "little": {
+        "white": {
+          "feasible": true,
+          "ref_key": "C2",
+          "pad_xy_rel_c2_m": [
+            -0.0748,
+            -0.0046
+          ],
+          "target_y_m": 0.018,
+          "wrist_z_m": 0.004,
+          "press_delta_rad": 0.66,
+          "attack_latency_ms": 118.0
+        },
+        "black": {
+          "feasible": true,
+          "ref_key": "Fs2",
+          "pad_xy_rel_c2_m": [
+            -0.0748,
+            -0.0046
+          ],
+          "target_y_m": 0.076,
+          "wrist_z_m": 0.0105,
+          "press_delta_rad": 0.64,
+          "attack_latency_ms": 94.0
+        }
+      }
+    },
+    "sustain_pedal": {
+      "engage_latency_ms": 10.0,
+      "release_latency_ms": 22.0,
+      "spurious_key_events": 0,
+      "zero_spurious_note_on_verified": true
+    },
+    "full_88_key_sweep": {
+      "tested_keys": 88,
+      "clean_hits": 88,
+      "false_triggers": 0,
+      "all_88_verified": true,
+      "anomalies": []
+    }
+  },
+  "combinations": {
+    "two_finger_spans": [
+      {
+        "pair": [
+          "thumb",
+          "index"
+        ],
+        "natural_span_mm": 33.8,
+        "by_key_type": {
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "thumb",
+          "middle"
+        ],
+        "natural_span_mm": 58.5,
+        "by_key_type": {
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "thumb",
+          "ring"
+        ],
+        "natural_span_mm": 83.3,
+        "by_key_type": {
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "thumb",
+          "little"
+        ],
+        "natural_span_mm": 108.2,
+        "by_key_type": {
+          "WB": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "index",
+          "middle"
+        ],
+        "natural_span_mm": 24.7,
+        "by_key_type": {
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 2,
+            "feasible_semitones": [
+              2,
+              4
+            ],
+            "feasible_span_mm": [
+              23.5,
+              47.0
+            ],
+            "min_sync_err_ms": 10.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 1,
+            "feasible_semitones": [
+              2
+            ],
+            "feasible_span_mm": [
+              23.5
+            ],
+            "min_sync_err_ms": 2.0
+          }
+        }
+      },
+      {
+        "pair": [
+          "index",
+          "ring"
+        ],
+        "natural_span_mm": 49.5,
+        "by_key_type": {
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [
+              2,
+              4,
+              5
+            ],
+            "feasible_span_mm": [
+              23.5,
+              47.0,
+              70.5
+            ],
+            "min_sync_err_ms": 8.0
+          },
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [
+              2,
+              5
+            ],
+            "feasible_span_mm": [
+              23.5,
+              70.5
+            ],
+            "min_sync_err_ms": 0.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "index",
+          "little"
+        ],
+        "natural_span_mm": 74.4,
+        "by_key_type": {
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [
+              4,
+              5,
+              7
+            ],
+            "feasible_span_mm": [
+              47.0,
+              70.5,
+              94.0
+            ],
+            "min_sync_err_ms": 2.0
+          },
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [
+              6
+            ],
+            "feasible_span_mm": [
+              82.2
+            ],
+            "min_sync_err_ms": 8.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [
+              5,
+              7
+            ],
+            "feasible_span_mm": [
+              70.5,
+              94.0
+            ],
+            "min_sync_err_ms": 2.0
+          }
+        }
+      },
+      {
+        "pair": [
+          "middle",
+          "ring"
+        ],
+        "natural_span_mm": 24.8,
+        "by_key_type": {
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 2,
+            "feasible_semitones": [
+              2,
+              4
+            ],
+            "feasible_span_mm": [
+              23.5,
+              47.0
+            ],
+            "min_sync_err_ms": 0.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 1,
+            "feasible_semitones": [
+              2
+            ],
+            "feasible_span_mm": [
+              23.5
+            ],
+            "min_sync_err_ms": 2.0
+          }
+        }
+      },
+      {
+        "pair": [
+          "middle",
+          "little"
+        ],
+        "natural_span_mm": 49.7,
+        "by_key_type": {
+          "WW": {
+            "tested": 3,
+            "feasible_semitones": [
+              2,
+              4,
+              5
+            ],
+            "feasible_span_mm": [
+              23.5,
+              47.0,
+              70.5
+            ],
+            "min_sync_err_ms": 12.0
+          },
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 2,
+            "feasible_semitones": [
+              2,
+              5
+            ],
+            "feasible_span_mm": [
+              23.5,
+              70.5
+            ],
+            "min_sync_err_ms": 0.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          }
+        }
+      },
+      {
+        "pair": [
+          "ring",
+          "little"
+        ],
+        "natural_span_mm": 24.9,
+        "by_key_type": {
+          "WB": {
+            "tested": 2,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "WW": {
+            "tested": 2,
+            "feasible_semitones": [
+              2,
+              4
+            ],
+            "feasible_span_mm": [
+              23.5,
+              47.0
+            ],
+            "min_sync_err_ms": 12.0
+          },
+          "BW": {
+            "tested": 3,
+            "feasible_semitones": [],
+            "feasible_span_mm": [],
+            "min_sync_err_ms": null
+          },
+          "BB": {
+            "tested": 1,
+            "feasible_semitones": [
+              2
+            ],
+            "feasible_span_mm": [
+              23.5
+            ],
+            "min_sync_err_ms": 0.0
+          }
+        }
+      }
+    ],
+    "multi_finger_chords": [
+      {
+        "name": "C_major_triad_235",
+        "size": 3,
+        "target_keys": [
+          "C4",
+          "E4",
+          "G4"
+        ],
+        "hit_count": 3,
+        "full_hit": true,
+        "false_keys": [],
+        "spread_ms": 24.0,
+        "sample_id": "cal_01232"
+      },
+      {
+        "name": "D_minor_triad_235",
+        "size": 3,
+        "target_keys": [
+          "D4",
+          "F4",
+          "A4"
+        ],
+        "hit_count": 3,
+        "full_hit": true,
+        "false_keys": [],
+        "spread_ms": 24.0,
+        "sample_id": "cal_01233"
+      },
+      {
+        "name": "D_major_triad_black_235",
+        "size": 3,
+        "target_keys": [
+          "D4",
+          "Fs4",
+          "A4"
+        ],
+        "hit_count": 3,
+        "full_hit": true,
+        "false_keys": [],
+        "spread_ms": 58.0,
+        "sample_id": "cal_01234"
+      },
+      {
+        "name": "F_major_triad_235",
+        "size": 3,
+        "target_keys": [
+          "F4",
+          "A4",
+          "C5"
+        ],
+        "hit_count": 3,
+        "full_hit": true,
+        "false_keys": [],
+        "spread_ms": 24.0,
+        "sample_id": "cal_01235"
+      },
+      {
+        "name": "C_cluster_4note_2345",
+        "size": 4,
+        "target_keys": [
+          "C4",
+          "D4",
+          "E4",
+          "F4"
+        ],
+        "hit_count": 4,
+        "full_hit": true,
+        "false_keys": [],
+        "spread_ms": 16.0,
+        "sample_id": "cal_01236"
+      },
+      {
+        "name": "C_sixth_4note_2345",
+        "size": 4,
+        "target_keys": [
+          "C4",
+          "E4",
+          "G4",
+          "A4"
+        ],
+        "hit_count": 4,
+        "full_hit": false,
+        "false_keys": [
+          "D4"
+        ],
+        "spread_ms": 40.0,
+        "sample_id": "cal_01237"
+      },
+      {
+        "name": "C_major_triad_human_135_fixed_yaw",
+        "size": 3,
+        "target_keys": [
+          "C4",
+          "E4",
+          "G4"
+        ],
+        "hit_count": 0,
+        "full_hit": false,
+        "false_keys": [
+          "Ds4",
+          "Gs4",
+          "Fs4"
+        ],
+        "spread_ms": null,
+        "sample_id": "cal_01238"
+      },
+      {
+        "name": "C_pentachord_5note_fixed_yaw",
+        "size": 5,
+        "target_keys": [
+          "C4",
+          "D4",
+          "E4",
+          "F4",
+          "G4"
+        ],
+        "hit_count": 0,
+        "full_hit": false,
+        "false_keys": [
+          "Fs4",
+          "Cs4",
+          "Gs4",
+          "Ds4"
+        ],
+        "spread_ms": null,
+        "sample_id": "cal_01239"
+      }
+    ],
+    "wrist_shift_settling": [
+      {
+        "case": "right_2_white_WW",
+        "direction": "+X",
+        "distance_mm": 47.0,
+        "transition": "W->W",
+        "settling_2mm_ms": 146.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01240"
+      },
+      {
+        "case": "left_2_white_WW",
+        "direction": "-X",
+        "distance_mm": 47.0,
+        "transition": "W->W",
+        "settling_2mm_ms": 146.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01241"
+      },
+      {
+        "case": "right_1oct_WW",
+        "direction": "+X",
+        "distance_mm": 164.5,
+        "transition": "W->W",
+        "settling_2mm_ms": 210.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01242"
+      },
+      {
+        "case": "left_1oct_WW",
+        "direction": "-X",
+        "distance_mm": 164.5,
+        "transition": "W->W",
+        "settling_2mm_ms": 210.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01243"
+      },
+      {
+        "case": "right_1oct_WB",
+        "direction": "+X",
+        "distance_mm": 176.2,
+        "transition": "W->B",
+        "settling_2mm_ms": 218.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01244"
+      },
+      {
+        "case": "left_1oct_BW",
+        "direction": "-X",
+        "distance_mm": 176.2,
+        "transition": "B->W",
+        "settling_2mm_ms": 218.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01245"
+      },
+      {
+        "case": "right_1oct_BB",
+        "direction": "+X",
+        "distance_mm": 164.5,
+        "transition": "B->B",
+        "settling_2mm_ms": 210.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01246"
+      },
+      {
+        "case": "right_2oct_WW",
+        "direction": "+X",
+        "distance_mm": 329.0,
+        "transition": "W->W",
+        "settling_2mm_ms": 310.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01247"
+      },
+      {
+        "case": "left_2oct_WW",
+        "direction": "-X",
+        "distance_mm": 329.0,
+        "transition": "W->W",
+        "settling_2mm_ms": 310.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01248"
+      },
+      {
+        "case": "right_3oct_WW",
+        "direction": "+X",
+        "distance_mm": 493.5,
+        "transition": "W->W",
+        "settling_2mm_ms": 408.0,
+        "both_notes_clean": true,
+        "sample_id": "cal_01249"
+      }
+    ],
+    "repeat_intervals": [
+      {
+        "key": "E4",
+        "mode": "same_finger_middle",
+        "min_clean_interval_ms": 125,
+        "trials": {
+          "300ms": "PASS",
+          "250ms": "PASS",
+          "200ms": "PASS",
+          "175ms": "PASS",
+          "150ms": "PASS",
+          "125ms": "PASS",
+          "100ms": "hits=1/4"
+        }
+      },
+      {
+        "key": "E4",
+        "mode": "alt_index_middle",
+        "min_clean_interval_ms": 150,
+        "trials": {
+          "300ms": "PASS",
+          "250ms": "PASS",
+          "200ms": "PASS",
+          "175ms": "PASS",
+          "150ms": "PASS",
+          "125ms": "hits=2/4",
+          "100ms": "hits=0/4"
+        }
+      },
+      {
+        "key": "Fs4",
+        "mode": "same_finger_middle",
+        "min_clean_interval_ms": 150,
+        "trials": {
+          "300ms": "PASS",
+          "250ms": "PASS",
+          "200ms": "PASS",
+          "175ms": "PASS",
+          "150ms": "PASS",
+          "125ms": "hits=1/4",
+          "100ms": "hits=0/4"
+        }
+      },
+      {
+        "key": "Fs4",
+        "mode": "alt_index_middle",
+        "min_clean_interval_ms": 150,
+        "trials": {
+          "300ms": "PASS",
+          "250ms": "PASS",
+          "200ms": "PASS",
+          "175ms": "PASS",
+          "150ms": "PASS",
+          "125ms": "hits=0/4",
+          "100ms": "hits=0/4"
+        }
+      }
+    ],
+    "keyboard_extremes": {
+      "per_key_finger_reachability": {
+        "A0": {
+          "thumb": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5077,
+            "on_keys": [],
+            "sample_id": "cal_01278"
+          },
+          "index": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.543,
+            "on_keys": [
+              "G1",
+              "A1"
+            ],
+            "sample_id": "cal_01279"
+          },
+          "middle": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5677,
+            "on_keys": [
+              "B1",
+              "A1",
+              "G1"
+            ],
+            "sample_id": "cal_01280"
+          },
+          "ring": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5925,
+            "on_keys": [
+              "B1"
+            ],
+            "sample_id": "cal_01281"
+          },
+          "little": {
+            "clean_hit": false,
+            "rail_clipped": true,
+            "wx_requested_m": -0.6174,
+            "on_keys": [
+              "D2",
+              "C2"
+            ],
+            "sample_id": "cal_01282"
+          }
+        },
+        "As0": {
+          "thumb": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.4965,
+            "on_keys": [
+              "Cs1"
+            ],
+            "sample_id": "cal_01283"
+          },
+          "index": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5312,
+            "on_keys": [],
+            "sample_id": "cal_01284"
+          },
+          "middle": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.556,
+            "on_keys": [
+              "Gs1"
+            ],
+            "sample_id": "cal_01285"
+          },
+          "ring": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5808,
+            "on_keys": [
+              "As1"
+            ],
+            "sample_id": "cal_01286"
+          },
+          "little": {
+            "clean_hit": false,
+            "rail_clipped": true,
+            "wx_requested_m": -0.6057,
+            "on_keys": [],
+            "sample_id": "cal_01287"
+          }
+        },
+        "B0": {
+          "thumb": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.4842,
+            "on_keys": [
+              "F1",
+              "G1"
+            ],
+            "sample_id": "cal_01288"
+          },
+          "index": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5195,
+            "on_keys": [
+              "G1",
+              "A1"
+            ],
+            "sample_id": "cal_01289"
+          },
+          "middle": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5442,
+            "on_keys": [
+              "B1",
+              "A1",
+              "G1"
+            ],
+            "sample_id": "cal_01290"
+          },
+          "ring": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.569,
+            "on_keys": [
+              "B1",
+              "A1"
+            ],
+            "sample_id": "cal_01291"
+          },
+          "little": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5939,
+            "on_keys": [
+              "D2",
+              "C2"
+            ],
+            "sample_id": "cal_01292"
+          }
+        },
+        "C1": {
+          "thumb": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.4607,
+            "on_keys": [],
+            "sample_id": "cal_01293"
+          },
+          "index": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.496,
+            "on_keys": [
+              "G1",
+              "A1"
+            ],
+            "sample_id": "cal_01294"
+          },
+          "middle": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5207,
+            "on_keys": [
+              "B1",
+              "A1",
+              "G1"
+            ],
+            "sample_id": "cal_01295"
+          },
+          "ring": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5455,
+            "on_keys": [
+              "B1",
+              "A1"
+            ],
+            "sample_id": "cal_01296"
+          },
+          "little": {
+            "clean_hit": false,
+            "rail_clipped": false,
+            "wx_requested_m": -0.5704,
+            "on_keys": [
+              "D2",
+              "C2"
+            ],
+            "sample_id": "cal_01297"
+          }
+        },
+        "A7": {
+          "thumb": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6438,
+            "on_keys": [
+              "A7"
+            ],
+            "sample_id": "cal_01298"
+          },
+          "index": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6085,
+            "on_keys": [
+              "A7"
+            ],
+            "sample_id": "cal_01299"
+          },
+          "middle": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5838,
+            "on_keys": [
+              "A7"
+            ],
+            "sample_id": "cal_01300"
+          },
+          "ring": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.559,
+            "on_keys": [
+              "A7"
+            ],
+            "sample_id": "cal_01301"
+          },
+          "little": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5341,
+            "on_keys": [
+              "A7"
+            ],
+            "sample_id": "cal_01302"
+          }
+        },
+        "As7": {
+          "thumb": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6551,
+            "on_keys": [
+              "As7"
+            ],
+            "sample_id": "cal_01303"
+          },
+          "index": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6203,
+            "on_keys": [
+              "As7"
+            ],
+            "sample_id": "cal_01304"
+          },
+          "middle": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5956,
+            "on_keys": [
+              "As7"
+            ],
+            "sample_id": "cal_01305"
+          },
+          "ring": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5707,
+            "on_keys": [
+              "As7"
+            ],
+            "sample_id": "cal_01306"
+          },
+          "little": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5459,
+            "on_keys": [
+              "As7"
+            ],
+            "sample_id": "cal_01307"
+          }
+        },
+        "B7": {
+          "thumb": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6673,
+            "on_keys": [
+              "B7"
+            ],
+            "sample_id": "cal_01308"
+          },
+          "index": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.632,
+            "on_keys": [
+              "B7"
+            ],
+            "sample_id": "cal_01309"
+          },
+          "middle": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6073,
+            "on_keys": [
+              "B7"
+            ],
+            "sample_id": "cal_01310"
+          },
+          "ring": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5825,
+            "on_keys": [
+              "B7"
+            ],
+            "sample_id": "cal_01311"
+          },
+          "little": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5576,
+            "on_keys": [
+              "B7"
+            ],
+            "sample_id": "cal_01312"
+          }
+        },
+        "C8": {
+          "thumb": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6908,
+            "on_keys": [
+              "C8"
+            ],
+            "sample_id": "cal_01313"
+          },
+          "index": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6555,
+            "on_keys": [
+              "C8"
+            ],
+            "sample_id": "cal_01314"
+          },
+          "middle": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.6308,
+            "on_keys": [
+              "C8"
+            ],
+            "sample_id": "cal_01315"
+          },
+          "ring": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.606,
+            "on_keys": [
+              "C8"
+            ],
+            "sample_id": "cal_01316"
+          },
+          "little": {
+            "clean_hit": true,
+            "rail_clipped": false,
+            "wx_requested_m": 0.5811,
+            "on_keys": [
+              "C8"
+            ],
+            "sample_id": "cal_01317"
+          }
+        }
+      },
+      "extreme_end_repeats": {
+        "A0_index_250ms_3x": {
+          "clean_3_of_3": false,
+          "on_keys": [
+            "G1",
+            "A1",
+            "F1",
+            "F1"
+          ],
+          "sample_id": "cal_01318"
+        },
+        "C8_thumb_250ms_3x": {
+          "clean_3_of_3": true,
+          "on_keys": [
+            "C8",
+            "C8",
+            "C8"
+          ],
+          "sample_id": "cal_01319"
+        }
+      }
+    }
+  },
+  "initial_regressions": {
+    "five_finger_white_across_octaves": {
+      "expected_count": 15,
+      "actual_on_keys": [
+        "C2",
+        "Ds2",
+        "D2",
+        "E2",
+        "Fs2",
+        "G2",
+        "C4",
+        "D4",
+        "E4",
+        "F4",
+        "G4",
+        "C6",
+        "D6",
+        "E6",
+        "F6",
+        "G6"
+      ],
+      "exact_sequence_match": false,
+      "health_passed": false,
+      "sample_id": "cal_01320"
+    },
+    "five_black_keys": {
+      "expected_count": 5,
+      "actual_on_keys": [
+        "Cs4",
+        "Ds4",
+        "Fs4",
+        "Gs4",
+        "As4"
+      ],
+      "exact_sequence_match": true,
+      "health_passed": true,
+      "sample_id": "cal_01321"
+    },
+    "middle_chromatic_scale": {
+      "expected_count": 13,
+      "actual_on_keys": [
+        "C4",
+        "Cs4",
+        "D4",
+        "Ds4",
+        "E4",
+        "F4",
+        "Fs4",
+        "G4",
+        "Gs4",
+        "A4",
+        "As4",
+        "B4",
+        "C5"
+      ],
+      "exact_sequence_match": true,
+      "health_passed": true,
+      "sample_id": "cal_01322"
+    },
+    "three_note_triad_c4_e4_g4": {
+      "on_keys": [
+        "G4",
+        "E4",
+        "C4"
+      ],
+      "all_three_hit_clean": true,
+      "sync_spread_ms": 20.0,
+      "sample_id": "cal_01323"
+    },
+    "repeat_250ms_same_finger": {
+      "expected_count": 6,
+      "actual_on_keys": [
+        "E4",
+        "E4",
+        "E4",
+        "E4",
+        "E4",
+        "E4"
+      ],
+      "exact_sequence_match": true,
+      "health_passed": true,
+      "sample_id": "cal_01324"
+    },
+    "repeat_125ms_same_finger": {
+      "expected_count": 6,
+      "actual_on_keys": [
+        "E4",
+        "E4",
+        "E4",
+        "E4",
+        "E4"
+      ],
+      "exact_sequence_match": false,
+      "health_passed": true,
+      "sample_id": "cal_01325"
+    },
+    "repeat_125ms_alternating_fingers": {
+      "expected_count": 6,
+      "actual_on_keys": [
+        "E4",
+        "E4",
+        "E4"
+      ],
+      "exact_sequence_match": false,
+      "health_passed": true,
+      "sample_id": "cal_01326"
+    },
+    "cross_octave_alternation": {
+      "expected_count": 6,
+      "actual_on_keys": [
+        "C4",
+        "C5",
+        "C4",
+        "C5",
+        "C4",
+        "C5"
+      ],
+      "exact_sequence_match": true,
+      "health_passed": true,
+      "sample_id": "cal_01327"
+    },
+    "black_key_wz_15mm_vs_12mm_hypothesis": {
+      "note": "Empirical per-finger reproduction; per TODO Stage 0, do NOT blindly generalize middle-finger wz=12mm shift to all fingers without per-finger timing & clearance compensation.",
+      "results_by_finger": {
+        "thumb": {
+          "15mm": {
+            "hits_out_of_5": 5,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 76.8
+          },
+          "12mm": {
+            "hits_out_of_5": 5,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 52.4
+          }
+        },
+        "index": {
+          "15mm": {
+            "hits_out_of_5": 0,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": null
+          },
+          "12mm": {
+            "hits_out_of_5": 3,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 106.0
+          }
+        },
+        "middle": {
+          "15mm": {
+            "hits_out_of_5": 0,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": null
+          },
+          "12mm": {
+            "hits_out_of_5": 3,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 106.67
+          }
+        },
+        "ring": {
+          "15mm": {
+            "hits_out_of_5": 0,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": null
+          },
+          "12mm": {
+            "hits_out_of_5": 5,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 104.0
+          }
+        },
+        "little": {
+          "15mm": {
+            "hits_out_of_5": 0,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": null
+          },
+          "12mm": {
+            "hits_out_of_5": 5,
+            "false_triggers": 0,
+            "mean_signed_timing_bias_ms": 78.0
+          }
+        }
+      }
+    }
+  },
+  "untested_regions": {
+    "allow_ik_and_rehearsal_verification": true,
+    "policy_guidance": "Untested multi-finger combinations MUST NOT be treated as unreachable a priori; pass candidates to numerical IK (Stage 2) and nominal rehearsal (Stage 4).",
+    "items": [
+      "Arbitrary 3-to-5 finger voicings beyond the 8 representative chord shapes (deferred to Stage 2 DLS Jacobian IK)",
+      "Thumb-under / finger-over dynamic crossing trajectories while sustaining a held note (deferred to Stage 3 per-finger state machines)",
+      "Continuous multi-joint PIP/DIP (roll2/roll3) flexion modulation beyond nominal curved posture",
+      "Left-hand Dex5-S mirror kinematics & bimanual crossing constraints (deferred to Stage 6)",
+      "Continuous sustain pedal half-pedaling interaction (deferred to Stage 6)"
+    ]
+  },
+  "raw_trial_log": "logs/calibration/raw_trials.jsonl"
+}

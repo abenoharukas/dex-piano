@@ -1,0 +1,113 @@
+{
+  "freeze_version": "dex_piano_stage7_freeze_v1",
+  "frozen_at_epoch_s": 1798629463.979,
+  "bundle_sha256": "03188ec8e48ec92ee7651225740a59fa6e43c65b42c2c5e99aee8876ec7293b0",
+  "strategy_total_code_bytes": 103002,
+  "eval_config": {
+    "version": "stage1_frozen_v1",
+    "control_hz": 50.0,
+    "control_dt": 0.02,
+    "sim_timestep_s": 0.002,
+    "prep_time_s": 0.8,
+    "tail_time_s": 0.6,
+    "match_window_s": 0.08,
+    "chord_onset_tol_s": 0.015,
+    "press_angle_rad": 0.026,
+    "release_angle_rad": 0.011,
+    "max_penetration_m": 0.004,
+    "joint_limit_tolerance_rad": 0.006,
+    "max_rehearsal_sim_steps": 250000,
+    "seed": 20261230,
+    "initial_wrist": [
+      0.0,
+      0.0,
+      0.01
+    ],
+    "initial_left_wrist": [
+      0.0,
+      0.0,
+      0.01
+    ],
+    "allowed_observations": [
+      "t",
+      "wrist_qpos",
+      "wrist_qvel",
+      "hand_qpos",
+      "hand_qvel",
+      "left_wrist_qpos",
+      "left_wrist_qvel",
+      "left_hand_qpos",
+      "left_hand_qvel",
+      "key_qpos",
+      "key_qvel",
+      "key_contacts",
+      "pedal_pos"
+    ]
+  },
+  "model_fingerprint": {
+    "scene_file": "dex5s_piano_88.xml",
+    "scene_sha256": "f675f0c7db8cd3c50ef73129db321d46db685f84d4874d8e7e032ee0a147b7a3",
+    "sysid_file": "dex5s_sysid_v2.json",
+    "sysid_sha256": "bb1bcbee6dbf5d601f49b953bb5ee0dfb177f048d77dd4ce7a9cb673c82f76fa",
+    "friction_mode": "stribeck",
+    "control_hz": 50.0,
+    "sim_timestep_s": 0.002,
+    "press_angle_rad": 0.026,
+    "release_angle_rad": 0.011,
+    "fingerprint_sha256": "eaecab1362a65bfe56f9dbbbe9588b26251c337a436b8a848461bc2a87e04354"
+  },
+  "files": {
+    "src/pianist_policy.py": {
+      "sha256": "dc798257e21e0247c9681fbfbe70c8313316bfc32085402909db9560d70a7a0c",
+      "bytes": 23593
+    },
+    "src/ik.py": {
+      "sha256": "0fc50c0c0bdd19050e5e5cca9780fe4c5eee1a184183c929ac2f3820bc85d57f",
+      "bytes": 26612
+    },
+    "src/fingering.py": {
+      "sha256": "82d13d6fbc28ab7f3efb46f14b7aaf67c65b5fa4c1e9aea232895e64b015773f",
+      "bytes": 25280
+    },
+    "src/rehearsal.py": {
+      "sha256": "c81917ae054349dfbbe6f832b0c1e0c38ba947044184793d591da5a6673b78c5",
+      "bytes": 27517
+    },
+    "src/physics.py": {
+      "sha256": "6d07c35d0cc3722c3dd643731df001a1ccaa71b9f7b02e0f44b66668821389f7",
+      "bytes": 17528
+    },
+    "src/protocol.py": {
+      "sha256": "2dfa3d89cfd86a9cbfbd9fa5eef3843c48e33fbdc4112a77ce9125c5839b7f2e",
+      "bytes": 6256
+    },
+    "src/midi_io.py": {
+      "sha256": "782ca0134a2c71267a94dc5e6682d8810db479ce7bc76a0e204bc53ee07a903b",
+      "bytes": 8858
+    },
+    "capabilities.json": {
+      "sha256": "2c08f0bc0b36279fea558d5e22eec5936c3c1a5e5c2c55b258435bc5e994070c",
+      "bytes": 58546
+    },
+    "scene/dex5s_piano_88.xml": {
+      "sha256": "f675f0c7db8cd3c50ef73129db321d46db685f84d4874d8e7e032ee0a147b7a3",
+      "bytes": 114797
+    },
+    "assets/dex5s_right/dex5s_sysid_v2.json": {
+      "sha256": "bb1bcbee6dbf5d601f49b953bb5ee0dfb177f048d77dd4ce7a9cb673c82f76fa",
+      "bytes": 22295
+    },
+    "eval.py": {
+      "sha256": "24257949296201fd0d3df7db7410acffc9b6ec5ace03567e4ab4738c3ef4fba2",
+      "bytes": 38706
+    },
+    "pyproject.toml": {
+      "sha256": "2e4ba7b365d22953ba299f4bc3ee7ec0a7ad448cb9d7781b5fd0d6be503a545b",
+      "bytes": 360
+    },
+    "uv.lock": {
+      "sha256": "06e0e925174736863c11f701d6c65fd13991bc218667cce032033f4c47d1daff",
+      "bytes": 30524
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "suite_version": "blind_test_v1",
+  "sealed_by": "Independent Blind-Test Custodian (scripts/seal_blind_benchmarks.py)",
+  "isolation_policy": "STRICT_DEV_EXAM_ISOLATION: Development agents and tuning loops must NOT read, parse, tune against, or run eval.py --suite blind prior to Stage 7 policy freeze. All 12 pieces are grouped by distinct work_id with zero work-level or transposed overlap with benchmarks/dev/. Note arrays, pitch histograms, and timing details are omitted by design.",
+  "pieces": [
+    {
+      "file": "blind_01_fur_elise.mid",
+      "work_id": "beethoven_woo59",
+      "composer_and_work": "Ludwig van Beethoven — Bagatelle No. 25 in A minor ('Für Elise'), WoO 59",
+      "sha256": "344d78d7c88b2ee1e6f2e56e49cfb2f0d0fb210292097e9978c2eea161298f4a"
+    },
+    {
+      "file": "blind_02_canon_in_d.mid",
+      "work_id": "pachelbel_canon_d",
+      "composer_and_work": "Johann Pachelbel — Canon in D major, P. 37",
+      "sha256": "291088953d5fe43aaef8547770796fbaf6323526472c41d40e55192c3b42dd02"
+    },
+    {
+      "file": "blind_03_minuet_in_g.mid",
+      "work_id": "petzold_bwv_anh114",
+      "composer_and_work": "Christian Petzold — Minuet in G major, BWV Anh. 114",
+      "sha256": "5d545b12b4baac4bfeebdc9b60e08d0a42a228978ed9168322b026ce6e122021"
+    },
+    {
+      "file": "blind_04_rondo_alla_turca.mid",
+      "work_id": "mozart_k331_iii",
+      "composer_and_work": "Wolfgang Amadeus Mozart — Piano Sonata No. 11 in A major, K. 331, III. Alla Turca",
+      "sha256": "a507d1abb23dee38f048c203489765ebf7ec8893465e2e05b488d37427e8f41b"
+    },
+    {
+      "file": "blind_05_greensleeves.mid",
+      "work_id": "trad_greensleeves",
+      "composer_and_work": "Traditional English (16th c.) — Greensleeves",
+      "sha256": "b14bc8b575589f64a826e5a0a42e7130606673b606f9224db955c23356a71a24"
+    },
+    {
+      "file": "blind_06_chopin_prelude_op28_no7.mid",
+      "work_id": "chopin_op28_7",
+      "composer_and_work": "Frédéric Chopin — Prelude Op. 28, No. 7 in A major",
+      "sha256": "d0824eb872bc49de5fb4c4ac751ef8549ad846b6b6bfc8997ae29a18709ba975"
+    },
+    {
+      "file": "blind_07_gymnopedie_no1.mid",
+      "work_id": "satie_gymnopedie_1",
+      "composer_and_work": "Erik Satie — Gymnopédie No. 1",
+      "sha256": "4578f441ef8cdef37e19577fd80f0ec8375a19d8da4a1a314cc53abde041ea9d"
+    },
+    {
+      "file": "blind_08_bach_prelude_c_bwv846.mid",
+      "work_id": "bach_bwv846",
+      "composer_and_work": "Johann Sebastian Bach — Prelude No. 1 in C major, BWV 846 (WTC Book I)",
+      "sha256": "ed04538c88ac612419367020579540c5cc2d73985ef9340f50c3326819a9fee7"
+    },
+    {
+      "file": "blind_09_brahms_lullaby.mid",
+      "work_id": "brahms_op49_4",
+      "composer_and_work": "Johannes Brahms — Wiegenlied ('Lullaby'), Op. 49, No. 4",
+      "sha256": "a4c62a8ee512c541e9e07bc14cab298c629789d40a4fbccad23efe42bde263c0"
+    },
+    {
+      "file": "blind_10_swan_lake_theme.mid",
+      "work_id": "tchaikovsky_op20_theme",
+      "composer_and_work": "Pyotr Ilyich Tchaikovsky — Swan Lake, Op. 20, Act II Scene (No. 10)",
+      "sha256": "72c0ee3452e0efbcf1df34c52292ead366cc800a76b49de4a54754b36934436c"
+    },
+    {
+      "file": "blind_11_schumann_melody_op68_1.mid",
+      "work_id": "schumann_op68_1",
+      "composer_and_work": "Robert Schumann — Album for the Young, Op. 68, No. 1 ('Melodie')",
+      "sha256": "3b3f78596f16c8adf6989d2cd7a4c40f25cfcddfe919d679cda261a4dd51e1b6"
+    },
+    {
+      "file": "blind_12_mozart_sonata_k545_i.mid",
+      "work_id": "mozart_k545_i",
+      "composer_and_work": "Wolfgang Amadeus Mozart — Piano Sonata No. 16 in C major, K. 545, I. Allegro",
+      "sha256": "263f9ca65094da25596d21c9f17c797811a26045ea4114b4277c1c033c50ef34"
+    }
+  ]
+}

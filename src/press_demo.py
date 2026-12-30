@@ -17,6 +17,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from physics import StribeckFriction
+
 ROOT = Path(__file__).resolve().parent.parent
 SCENE_PATH = ROOT / "scene" / "dex5s_piano_mvp.xml"
 
@@ -150,6 +152,7 @@ def run_simulation(
         model.body_pos[bid, 0] += palm_x_offset
 
     data = mujoco.MjData(model)
+    stribeck = StribeckFriction(model)
     _set_initial_pose(model, data)
 
     key_jids = {k: mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"joint_{k}") for k in KEYS}
@@ -193,6 +196,7 @@ def run_simulation(
                 data.ctrl[aid] = val
 
         for _ in range(substeps):
+            stribeck.step_update(model, data)
             mujoco.mj_step(model, data)
 
             # Check solver warnings
