@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujoco model="dex5s_hand_only">
+  <compiler angle="radian" meshdir="../assets/dex5s_right/meshes" autolimits="true" balanceinertia="true" discardvisual="false" />
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" cone="elliptic" impratio="5" noslip_iterations="3" />
+  <visual>
+    <global offwidth="1280" offheight="720" azimuth="135" elevation="-22" />
+    <quality shadowsize="4096" offsamples="4" />
+    <headlight ambient="0.38 0.38 0.42" diffuse="0.56 0.56 0.60" specular="0.22 0.22 0.22" />
+    <rgba haze="0.13 0.15 0.19 1" />
+    <map znear="0.005" zfar="25" force="0.04" />
+    <scale forcewidth="0.004" contactwidth="0.008" contactheight="0.004" framelength="0.04" />
+  </visual>
+  <default>
+    <joint damping="0.02" armature="0.0002" />
+    <geom density="0" />
+  </default>
+  <asset>
+    <texture name="tex_floor" type="2d" builtin="checker" width="512" height="512" rgb1="0.15 0.17 0.21" rgb2="0.11 0.13 0.17" />
+    <material name="mat_floor" texture="tex_floor" texrepeat="12 12" reflectance="0.08" />
+    <material name="mat_palm" rgba="0.20 0.22 0.26 1" specular="0.35" shininess="0.4" />
+    <material name="mat_shell" rgba="0.74 0.77 0.82 1" specular="0.55" shininess="0.6" />
+    <material name="mat_silicone" rgba="0.18 0.62 0.85 1" specular="0.2" shininess="0.2" />
+    <material name="mat_white_key" rgba="0.96 0.95 0.92 1" specular="0.45" shininess="0.55" />
+    <material name="mat_black_key" rgba="0.10 0.10 0.12 1" specular="0.35" shininess="0.5" />
+    <material name="mat_ebony" rgba="0.08 0.07 0.08 1" specular="0.55" shininess="0.75" />
+    <material name="mat_gold" rgba="0.82 0.66 0.28 1" specular="0.8" shininess="0.8" />
+    <material name="mat_felt" rgba="0.62 0.09 0.10 1" specular="0.05" shininess="0.1" />
+    <mesh name="right_imu_link" file="right_imu_link.STL" />
+    <mesh name="right_index-finger-silicone_roll1_link" file="right_index-finger-silicone_roll1_link.STL" />
+    <mesh name="right_index-finger-silicone_roll2_link" file="right_index-finger-silicone_roll2_link.STL" />
+    <mesh name="right_index-finger-silicone_roll3_link" file="right_index-finger-silicone_roll3_link.STL" />
+    <mesh name="right_index-finger-silicone_yaw_link" file="right_index-finger-silicone_yaw_link.STL" />
+    <mesh name="right_index-finger_roll1_link" file="right_index-finger_roll1_link.STL" />
+    <mesh name="right_index-finger_roll2_link" file="right_index-finger_roll2_link.STL" />
+    <mesh name="right_index-finger_roll3_link" file="right_index-finger_roll3_link.STL" />
+    <mesh name="right_index-finger_yaw_link" file="right_index-finger_yaw_link.STL" />
+    <mesh name="right_little-finger-silicone_pitch_link" file="right_little-finger-silicone_pitch_link.STL" />
+    <mesh name="right_little-finger-silicone_roll1_link" file="right_little-finger-silicone_roll1_link.STL" />
+    <mesh name="right_little-finger-silicone_roll2_link" file="right_little-finger-silicone_roll2_link.STL" />
+    <mesh name="right_little-finger-silicone_roll3_link" file="right_little-finger-silicone_roll3_link.STL" />
+    <mesh name="right_little-finger-silicone_yaw_link" file="right_little-finger-silicone_yaw_link.STL" />
+    <mesh name="right_little-finger_pitch_link" file="right_little-finger_pitch_link.STL" />
+    <mesh name="right_little-finger_roll1_link" file="right_little-finger_roll1_link.STL" />
+    <mesh name="right_little-finger_roll2_link" file="right_little-finger_roll2_link.STL" />
+    <mesh name="right_little-finger_roll3_link" file="right_little-finger_roll3_link.STL" />
+    <mesh name="right_little-finger_yaw_link" file="right_little-finger_yaw_link.STL" />
+    <mesh name="right_middle-finger-silicone_roll1_link" file="right_middle-finger-silicone_roll1_link.STL" />
+    <mesh name="right_middle-finger-silicone_roll2_link" file="right_middle-finger-silicone_roll2_link.STL" />
+    <mesh name="right_middle-finger-silicone_roll3_link" file="right_middle-finger-silicone_roll3_link.STL" />
+    <mesh name="right_middle-finger-silicone_yaw_link" file="right_middle-finger-silicone_yaw_link.STL" />
+    <mesh name="right_middle-finger_roll1_link" file="right_middle-finger_roll1_link.STL" />
+    <mesh name="right_middle-finger_roll2_link" file="right_middle-finger_roll2_link.STL" />
+    <mesh name="right_middle-finger_roll3_link" file="right_middle-finger_roll3_link.STL" />
+    <mesh name="right_middle-finger_yaw_link" file="right_middle-finger_yaw_link.STL" />
+    <mesh name="right_palm-silicone_link" file="right_palm-silicone_link.STL" />
+    <mesh name="right_palm_link" file="right_palm_link.STL" />
+    <mesh name="right_ring-finger-silicone_roll1_link" file="right_ring-finger-silicone_roll1_link.STL" />
+    <mesh name="right_ring-finger-silicone_roll2_link" file="right_ring-finger-silicone_roll2_link.STL" />
+    <mesh name="right_ring-finger-silicone_roll3_link" file="right_ring-finger-silicone_roll3_link.STL" />
+    <mesh name="right_ring-finger-silicone_yaw_link" file="right_ring-finger-silicone_yaw_link.STL" />
+    <mesh name="right_ring-finger_roll1_link" file="right_ring-finger_roll1_link.STL" />
+    <mesh name="right_ring-finger_roll2_link" file="right_ring-finger_roll2_link.STL" />
+    <mesh name="right_ring-finger_roll3_link" file="right_ring-finger_roll3_link.STL" />
+    <mesh name="right_ring-finger_yaw_link" file="right_ring-finger_yaw_link.STL" />
+    <mesh name="right_thumb-silicone_yaw1_link" file="right_thumb-silicone_yaw1_link.STL" />
+    <mesh name="right_thumb-silicone_yaw2_link" file="right_thumb-silicone_yaw2_link.STL" />
+    <mesh name="right_thumb-silicone_yaw3_link" file="right_thumb-silicone_yaw3_link.STL" />
+    <mesh name="right_thumb_pitch_link" file="right_thumb_pitch_link.STL" />
+    <mesh name="right_thumb_roll_link" file="right_thumb_roll_link.STL" />
+    <mesh name="right_thumb_yaw1_link" file="right_thumb_yaw1_link.STL" />
+    <mesh name="right_thumb_yaw2_link" file="right_thumb_yaw2_link.STL" />
+    <mesh name="right_thumb_yaw3_link" file="right_thumb_yaw3_link.STL" />
+  </asset>
+  <worldbody>
+    <light name="key_light" pos="0.35 -0.60 0.95" dir="-0.22 0.48 -0.85" diffuse="0.95 0.93 0.88" specular="0.38 0.38 0.38" castshadow="true" />
+    <light name="fill_light" pos="-0.60 0.20 0.65" dir="0.50 -0.15 -0.85" diffuse="0.42 0.46 0.54" specular="0.15 0.15 0.18" castshadow="false" />
+    <geom name="floor" type="plane" size="4 4 0.1" pos="0 0 -0.035" material="mat_floor" contype="0" conaffinity="0" />
+    <camera name="overview" pos="0.16 -0.22 0.20" xyaxes="0.80 0.60 0 -0.32 0.42 0.85" fovy="38" />
+    <camera name="side_closeup" pos="-0.18 0.035 0.065" xyaxes="0 -1 0 0.28 0 0.96" fovy="32" />
+    <camera name="top_view" pos="0.02 0.04 0.36" xyaxes="1 0 0 0 1 0" fovy="36" />
+    <body name="right_palm_link" pos="0 -0.05 0.1" quat="0 0 1 0">
+      <inertial pos="0.00696745 0.0553314 -0.0019307" mass="0.16610693" fullinertia="0.00011803 5.527E-05 0.00015585 -1.285E-05 4.3E-07 8.2E-07" />
+      <geom name="right_palm_link_vis" type="mesh" mesh="right_palm_link" pos="0 0 0" quat="1 0 0 0" material="mat_palm" contype="0" conaffinity="0" group="1" />
+      <body name="right_thumb_pitch_link" pos="0.0212019 0.0350766 0" quat="0.995805 0 0 -0.0915017">
+        <joint name="right_thumb_pitch_joint" type="hinge" axis="0 1 0" limited="true" range="-1.570000 0.000000" damping="0.115144" armature="0.001280" frictionloss="0.025464" />
+        <inertial pos="-0.001 -0.022 -8.9e-05" mass="0.02009503" fullinertia="0.00000234 8.8e-7 0.00000222 2e-8 -1e-8 7e-8" />
+        <geom name="right_thumb_pitch_link_vis" type="mesh" mesh="right_thumb_pitch_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+        <body name="right_thumb_roll_link" pos="-0.008 -0.01 0" quat="1 0 0 0">
+          <joint name="right_thumb_roll_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.570000 0.130000" damping="0.114797" armature="0.001052" frictionloss="0.010682" />
+          <inertial pos="0.016967 0.003931 0.001052" mass="0.01743225" fullinertia="0.000001 0.00000192 0.00000178 2.9e-7 -3e-8 -2e-8" />
+          <geom name="right_thumb_roll_link_vis" type="mesh" mesh="right_thumb_roll_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+          <body name="right_thumb_yaw1_link" pos="0.03045 0.0024159 -0.0078844" quat="1 0 0 0">
+            <joint name="right_thumb_yaw1_joint" type="hinge" axis="0 0 -1" limited="true" range="-0.175000 1.570000" damping="0.112158" armature="0.001018" frictionloss="0.021576" />
+            <inertial pos="0.000881 0.010089 0.007203" mass="0.02393246" fullinertia="0.00000298 0.00000124 0.00000318 -1.8e-7 -2e-8 -1.3e-7" />
+            <geom name="right_thumb_yaw1_link_vis" type="mesh" mesh="right_thumb_yaw1_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+            <body name="right_thumb_yaw2_link" pos="-0.0019821 0.030904 0.0016697" quat="1 0 0 0">
+              <joint name="right_thumb_yaw2_joint" type="hinge" axis="0 0 -1" limited="true" range="-1.620000 0.070000" damping="0.104076" armature="0.000246" frictionloss="0.010616" />
+              <inertial pos="0.001363 0.008785 0.007218" mass="0.0161832" fullinertia="0.00000147 6.8e-7 0.00000146 -9e-8 -2e-8 -5e-8" />
+              <geom name="right_thumb_yaw2_link_vis" type="mesh" mesh="right_thumb_yaw2_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+              <body name="right_thumb_yaw3_link" pos="0 0.026753 0.0016023" quat="1 0 0 0">
+                <joint name="right_thumb_yaw3_joint" type="hinge" axis="0 0 -1" limited="true" range="-1.620000 0.070000" damping="0.103112" armature="0.000214" frictionloss="0.008862" />
+                <inertial pos="0.00158 0.008275 0.006994" mass="0.01684498" fullinertia="0.00000138 6.5e-7 0.00000142 -1.2e-7 -3e-8 -5e-8" />
+                <geom name="right_thumb_yaw3_link_vis" type="mesh" mesh="right_thumb_yaw3_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+                <site name="tip_thumb" pos="0.0075 0.0175 0.0145" size="0.002" rgba="1.0 0.35 0.15 0.0" />
+                <geom name="right_thumb-silicone_yaw3_link_col" type="mesh" mesh="right_thumb-silicone_yaw3_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+              </body>
+              <geom name="right_thumb-silicone_yaw2_link_col" type="mesh" mesh="right_thumb-silicone_yaw2_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+            </body>
+            <geom name="right_thumb-silicone_yaw1_link_col" type="mesh" mesh="right_thumb-silicone_yaw1_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+          </body>
+        </body>
+      </body>
+      <body name="right_index-finger_roll1_link" pos="0.0365849 0.0766606 -5.00026e-05" quat="0.998392 0 0 -0.0566928">
+        <joint name="right_index-finger_roll1_joint" type="hinge" axis="1 0 0" limited="true" range="-0.050000 1.710000" damping="0.124637" armature="0.001347" frictionloss="0.014361" />
+        <inertial pos="-0.008195 0.010409 -0.001819" mass="0.00583422" fullinertia="3.9e-7 3.8e-7 4.4e-7 0 0 0" />
+        <geom name="right_index-finger_roll1_link_vis" type="mesh" mesh="right_index-finger_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+        <body name="right_index-finger_yaw_link" pos="-0.008 0.01715 -0.00765" quat="1 0 0 0">
+          <joint name="right_index-finger_yaw_joint" type="hinge" axis="0 0 -1" limited="true" range="-0.350000 0.350000" damping="0.082941" armature="0.000303" frictionloss="0.013508" />
+          <inertial pos="2.7e-05 0.008924 0.006036" mass="0.0170698" fullinertia="0.00000155 7.1e-7 0.00000157 1e-8 0 4e-8" />
+          <geom name="right_index-finger_yaw_link_vis" type="mesh" mesh="right_index-finger_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+          <body name="right_index-finger_roll2_link" pos="-0.00795 0.0268 0.00925" quat="1 0 0 0">
+            <joint name="right_index-finger_roll2_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.114625" armature="0.000396" frictionloss="0.012224" />
+            <inertial pos="0.007218 0.008785 -0.001363" mass="0.0161832" fullinertia="0.00000146 6.8e-7 0.00000147 -5e-8 2e-8 9e-8" />
+            <geom name="right_index-finger_roll2_link_vis" type="mesh" mesh="right_index-finger_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+            <body name="right_index-finger_roll3_link" pos="0.0002 0.0268 0" quat="1 0 0 0">
+              <joint name="right_index-finger_roll3_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.111447" armature="0.000061" frictionloss="0.019596" />
+              <inertial pos="0.006994 0.008275 -0.00158" mass="0.01684498" fullinertia="0.00000142 6.5e-7 0.00000138 -5e-8 3e-8 1.2e-7" />
+              <geom name="right_index-finger_roll3_link_vis" type="mesh" mesh="right_index-finger_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+              <site name="tip_index" pos="0.0077 0.0175 0.0145" size="0.002" rgba="1.0 0.35 0.15 0.0" />
+              <geom name="right_index-finger-silicone_roll3_link_col" type="mesh" mesh="right_index-finger-silicone_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+            </body>
+            <geom name="right_index-finger-silicone_roll2_link_col" type="mesh" mesh="right_index-finger-silicone_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+          </body>
+          <geom name="right_index-finger-silicone_yaw_link_col" type="mesh" mesh="right_index-finger-silicone_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+        </body>
+        <geom name="right_index-finger-silicone_roll1_link_col" type="mesh" mesh="right_index-finger-silicone_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+      </body>
+      <body name="right_middle-finger_roll1_link" pos="0.016424 0.09018 -5.00046e-05" quat="0.999962 0 0 -0.00872654">
+        <joint name="right_middle-finger_roll1_joint" type="hinge" axis="1 0 0" limited="true" range="-0.050000 1.710000" damping="0.123119" armature="0.001526" frictionloss="0.015799" />
+        <inertial pos="-0.008195 0.010409 -0.001819" mass="0.00583422" fullinertia="3.9e-7 3.8e-7 4.4e-7 0 0 0" />
+        <geom name="right_middle-finger_roll1_link_vis" type="mesh" mesh="right_middle-finger_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+        <body name="right_middle-finger_yaw_link" pos="-0.008 0.01715 -0.00765" quat="1 0 0 0">
+          <joint name="right_middle-finger_yaw_joint" type="hinge" axis="0 0 -1" limited="true" range="-0.350000 0.350000" damping="0.088082" armature="0.000310" frictionloss="0.013477" />
+          <inertial pos="2.7e-05 0.008924 0.007" mass="0.0170698" fullinertia="0.00000155 7.1e-7 0.00000157 1e-8 0 4e-8" />
+          <geom name="right_middle-finger_yaw_link_vis" type="mesh" mesh="right_middle-finger_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+          <body name="right_middle-finger_roll2_link" pos="-0.00795 0.0268 0.00925" quat="1 0 0 0">
+            <joint name="right_middle-finger_roll2_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.118791" armature="0.000341" frictionloss="0.012403" />
+            <inertial pos="0.007218 0.008785 -0.001363" mass="0.0161832" fullinertia="0.00000146 6.8e-7 0.00000147 -5e-8 2e-8 9e-8" />
+            <geom name="right_middle-finger_roll2_link_vis" type="mesh" mesh="right_middle-finger_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+            <body name="right_middle-finger_roll3_link" pos="0.0002 0.0268 0" quat="1 0 0 0">
+              <joint name="right_middle-finger_roll3_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.108896" armature="0.000061" frictionloss="0.017971" />
+              <inertial pos="0.006994 0.008275 -0.00158" mass="0.01684498" fullinertia="0.00000142 6.5e-7 0.00000138 -5e-8 3e-8 1.2e-7" />
+              <geom name="right_middle-finger_roll3_link_vis" type="mesh" mesh="right_middle-finger_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+              <site name="tip_middle" pos="0.0077 0.0175 0.0145" size="0.002" rgba="1.0 0.35 0.15 0.0" />
+              <geom name="right_middle-finger-silicone_roll3_link_col" type="mesh" mesh="right_middle-finger-silicone_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+            </body>
+            <geom name="right_middle-finger-silicone_roll2_link_col" type="mesh" mesh="right_middle-finger-silicone_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+          </body>
+          <geom name="right_middle-finger-silicone_yaw_link_col" type="mesh" mesh="right_middle-finger-silicone_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+        </body>
+        <geom name="right_middle-finger-silicone_roll1_link_col" type="mesh" mesh="right_middle-finger-silicone_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+      </body>
+      <body name="right_ring-finger_roll1_link" pos="-0.00387761 0.0824603 -5.00046e-05" quat="0.999229 0 0 0.0392598">
+        <joint name="right_ring-finger_roll1_joint" type="hinge" axis="1 0 0" limited="true" range="-0.050000 1.710000" damping="0.122375" armature="0.001518" frictionloss="0.013612" />
+        <inertial pos="-0.008195 0.010409 -0.001819" mass="0.00583422" fullinertia="3.9e-7 3.8e-7 4.4e-7 0 0 0" />
+        <geom name="right_ring-finger_roll1_link_vis" type="mesh" mesh="right_ring-finger_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+        <body name="right_ring-finger_yaw_link" pos="-0.008 0.01715 -0.00765" quat="1 0 0 0">
+          <joint name="right_ring-finger_yaw_joint" type="hinge" axis="0 0 -1" limited="true" range="-0.350000 0.350000" damping="0.083149" armature="0.000341" frictionloss="0.013724" />
+          <inertial pos="2.7e-05 0.008924 0.006036" mass="0.0170698" fullinertia="0.00000155 7.1e-7 0.00000157 1e-8 0 4e-8" />
+          <geom name="right_ring-finger_yaw_link_vis" type="mesh" mesh="right_ring-finger_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+          <body name="right_ring-finger_roll2_link" pos="-0.00795 0.0268 0.00925" quat="1 0 0 0">
+            <joint name="right_ring-finger_roll2_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.116657" armature="0.000364" frictionloss="0.011681" />
+            <inertial pos="0.007218 0.008785 -0.001363" mass="0.0161832" fullinertia="0.00000146 6.8e-7 0.00000147 -5e-8 2e-8 9e-8" />
+            <geom name="right_ring-finger_roll2_link_vis" type="mesh" mesh="right_ring-finger_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+            <body name="right_ring-finger_roll3_link" pos="0.0002 0.0268 0" quat="1 0 0 0">
+              <joint name="right_ring-finger_roll3_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.107697" armature="0.000062" frictionloss="0.018915" />
+              <inertial pos="0.006994 0.008275 -0.00158" mass="0.01684498" fullinertia="0.00000142 6.5e-7 0.00000138 -5e-8 3e-8 1.2e-7" />
+              <geom name="right_ring-finger_roll3_link_vis" type="mesh" mesh="right_ring-finger_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+              <site name="tip_ring" pos="0.0077 0.0175 0.0145" size="0.002" rgba="1.0 0.35 0.15 0.0" />
+              <geom name="right_ring-finger-silicone_roll3_link_col" type="mesh" mesh="right_ring-finger-silicone_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+            </body>
+            <geom name="right_ring-finger-silicone_roll2_link_col" type="mesh" mesh="right_ring-finger-silicone_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+          </body>
+          <geom name="right_ring-finger-silicone_yaw_link_col" type="mesh" mesh="right_ring-finger-silicone_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+        </body>
+        <geom name="right_ring-finger-silicone_roll1_link_col" type="mesh" mesh="right_ring-finger-silicone_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+      </body>
+      <body name="right_little-finger_pitch_link" pos="-0.0181841 0.0428737 0.0045" quat="0.939213 -0.0164005 -0.339936 0.0453132">
+        <joint name="right_little-finger_pitch_joint" type="hinge" axis="0 -1 0" limited="true" range="-0.430000 0.000000" damping="0.078036" armature="0.000222" frictionloss="0.006420" />
+        <inertial pos="-0.00919 0.00597 0.000744" mass="0.05391627" fullinertia="0.0000128 0.00000458 0.00001266 0.000001 -3.8e-7 2.3e-7" />
+        <geom name="right_little-finger_pitch_link_vis" type="mesh" mesh="right_little-finger_pitch_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+        <body name="right_little-finger_roll1_link" pos="-0.0043418 0.026899 -0.00016795" quat="0.939171 0.0507982 0.335905 0.0504539">
+          <joint name="right_little-finger_roll1_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.710000 0.050000" damping="0.132761" armature="0.001767" frictionloss="0.019734" />
+          <inertial pos="-0.008195 0.010409 -0.001819" mass="0.00583422" fullinertia="3.9e-7 3.8e-7 4.4e-7 0 0 0" />
+          <geom name="right_little-finger_roll1_link_vis" type="mesh" mesh="right_little-finger_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+          <body name="right_little-finger_yaw_link" pos="-0.008 0.0171512 -0.00764722" quat="1 0 0 0">
+            <joint name="right_little-finger_yaw_joint" type="hinge" axis="0 0.000161977 -1" limited="true" range="-0.350000 0.350000" damping="0.077672" armature="0.000190" frictionloss="0.012268" />
+            <inertial pos="2.7e-05 0.008924 0.006036" mass="0.0170698" fullinertia="0.00000155 7.1e-7 0.00000157 1e-8 0 4e-8" />
+            <geom name="right_little-finger_yaw_link_vis" type="mesh" mesh="right_little-finger_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+            <body name="right_little-finger_roll2_link" pos="-0.00795 0.0267985 0.00925434" quat="1 0 0 0">
+              <joint name="right_little-finger_roll2_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.114355" armature="0.000363" frictionloss="0.011800" />
+              <inertial pos="0.007218 0.008785 -0.001363" mass="0.0161832" fullinertia="0.00000146 6.8e-7 0.00000147 -5e-8 2e-8 9e-8" />
+              <geom name="right_little-finger_roll2_link_vis" type="mesh" mesh="right_little-finger_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+              <body name="right_little-finger_roll3_link" pos="0.0002 0.0268 0" quat="1 0 0 0">
+                <joint name="right_little-finger_roll3_joint" type="hinge" axis="-1 0 0" limited="true" range="-1.620000 0.070000" damping="0.122166" armature="0.000062" frictionloss="0.020341" />
+                <inertial pos="0.006994 0.008275 -0.00158" mass="0.01684498" fullinertia="0.00000142 6.5e-7 0.00000138 -5e-8 3e-8 1.2e-7" />
+                <geom name="right_little-finger_roll3_link_vis" type="mesh" mesh="right_little-finger_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+                <site name="tip_little" pos="0.0077 0.0175 0.0145" size="0.002" rgba="1.0 0.35 0.15 0.0" />
+                <geom name="right_little-finger-silicone_roll3_link_col" type="mesh" mesh="right_little-finger-silicone_roll3_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+              </body>
+              <geom name="right_little-finger-silicone_roll2_link_col" type="mesh" mesh="right_little-finger-silicone_roll2_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+            </body>
+            <geom name="right_little-finger-silicone_yaw_link_col" type="mesh" mesh="right_little-finger-silicone_yaw_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+          </body>
+          <geom name="right_little-finger-silicone_roll1_link_col" type="mesh" mesh="right_little-finger-silicone_roll1_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+        </body>
+        <geom name="right_little-finger-silicone_pitch_link_col" type="mesh" mesh="right_little-finger-silicone_pitch_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+      </body>
+      <geom name="right_palm-silicone_link_col" type="mesh" mesh="right_palm-silicone_link" pos="0 0 0" quat="1 0 0 0" material="mat_silicone" contype="2" conaffinity="1" friction="0.85 0.01 0.001" solref="0.004 1.0" solimp="0.95 0.99 0.001 0.5 2" condim="4" group="0" />
+      <geom name="right_imu_link_vis" type="mesh" mesh="right_imu_link" pos="0.0137 0.05955 0.00453" quat="1 0 0 0" material="mat_shell" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_right_thumb_yaw3_joint" joint="right_thumb_yaw3_joint" kp="1.8508" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_thumb_yaw2_joint" joint="right_thumb_yaw2_joint" kp="1.8842" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_thumb_yaw1_joint" joint="right_thumb_yaw1_joint" kp="1.7310" ctrlrange="-0.175000 1.570000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_thumb_roll_joint" joint="right_thumb_roll_joint" kp="1.9065" ctrlrange="-1.570000 0.130000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_thumb_pitch_joint" joint="right_thumb_pitch_joint" kp="1.1492" ctrlrange="-1.570000 0.000000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_index-finger_roll3_joint" joint="right_index-finger_roll3_joint" kp="1.8825" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_index-finger_roll2_joint" joint="right_index-finger_roll2_joint" kp="1.7287" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_index-finger_yaw_joint" joint="right_index-finger_yaw_joint" kp="2.6262" ctrlrange="-0.350000 0.350000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_index-finger_roll1_joint" joint="right_index-finger_roll1_joint" kp="2.1324" ctrlrange="-0.050000 1.710000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_middle-finger_roll3_joint" joint="right_middle-finger_roll3_joint" kp="1.8951" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_middle-finger_roll2_joint" joint="right_middle-finger_roll2_joint" kp="1.8050" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_middle-finger_yaw_joint" joint="right_middle-finger_yaw_joint" kp="2.7113" ctrlrange="-0.350000 0.350000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_middle-finger_roll1_joint" joint="right_middle-finger_roll1_joint" kp="2.1536" ctrlrange="-0.050000 1.710000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_ring-finger_roll3_joint" joint="right_ring-finger_roll3_joint" kp="1.8919" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_ring-finger_roll2_joint" joint="right_ring-finger_roll2_joint" kp="1.7807" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_ring-finger_yaw_joint" joint="right_ring-finger_yaw_joint" kp="2.4845" ctrlrange="-0.350000 0.350000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_ring-finger_roll1_joint" joint="right_ring-finger_roll1_joint" kp="2.0853" ctrlrange="-0.050000 1.710000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_little-finger_roll3_joint" joint="right_little-finger_roll3_joint" kp="1.9607" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_little-finger_roll2_joint" joint="right_little-finger_roll2_joint" kp="1.5561" ctrlrange="-1.620000 0.070000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_little-finger_yaw_joint" joint="right_little-finger_yaw_joint" kp="2.3288" ctrlrange="-0.350000 0.350000" forcerange="-0.7500 0.7500" />
+    <position name="act_right_little-finger_roll1_joint" joint="right_little-finger_roll1_joint" kp="2.1535" ctrlrange="-1.710000 0.050000" forcerange="-1.4600 1.4600" />
+    <position name="act_right_little-finger_pitch_joint" joint="right_little-finger_pitch_joint" kp="1.0000" ctrlrange="-0.430000 0.000000" forcerange="-0.7500 0.7500" />
+  </actuator>
+</mujoco>
