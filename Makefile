@@ -1,4 +1,4 @@
-.PHONY: help setup build calibrate eval eval-perturb eval-blind ablation render play demo baoding baoding-fast eval-baoding render-baoding test clean-logs
+.PHONY: help setup build calibrate eval eval-perturb eval-blind ablation render play demo baoding baoding-fast eval-baoding render-baoding test clean-logs web-assets web-install web-dev web-build web-preview
 
 UV ?= UV_CACHE_DIR=.uv-cache uv
 POLICY ?= src/pianist_policy.py
@@ -6,7 +6,7 @@ MIDI ?=
 OUT ?= logs/performance.mp4
 
 help: ## Show available commands
-	@echo "dex-piano — Unitree Dex5-S Bimanual 88-Key MuJoCo Piano (Zero Neural Nets)"
+	@echo "heuristic-dexhand (启发式灵巧手) — Unitree Dex5-S MuJoCo Dexterous Manipulation (Zero Neural Nets)"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-14s %s\n", $$1, $$2}'
 
@@ -59,9 +59,39 @@ test: ## Run all headless physics, judge, calibration, IK/DP/pedal/rehearsal reg
 	$(UV) run python tests/test_stage1a.py
 	$(UV) run python tests/test_jingle_bells.py
 	$(UV) run python tests/test_eval_judge.py
+	$(UV) run python tests/test_rapid_piano.py
 	$(UV) run python tests/test_stage0_stage1.py
 	$(UV) run python tests/test_stages2_to_6.py
 	$(UV) run python tests/test_baoding.py
 
 clean-logs: ## Remove generated simulation logs
 	rm -rf logs/
+
+# Local two-staff score used for the rapid-leap regression.
+LISZT_SCORE ?= logs/la_campanella_sheet.mxl
+LISZT_SECONDS ?= 40
+.PHONY: play-liszt eval-liszt render-liszt
+
+play-liszt: ## Play the local La Campanella MusicXML excerpt once
+	$(UV) run python view_piano.py "$(LISZT_SCORE)" --max-seconds $(LISZT_SECONDS) --once
+
+eval-liszt: ## Check every physical onset in the local La Campanella excerpt
+	$(UV) run python scripts/check_piano.py "$(LISZT_SCORE)" --max-seconds $(LISZT_SECONDS) --json logs/liszt_physical.json
+
+render-liszt: ## Render the same La Campanella excerpt with physical audio
+	$(UV) run python scripts/render_video.py --midi "$(LISZT_SCORE)" --max-seconds $(LISZT_SECONDS) --out logs/liszt_physical.mp4
+
+web-assets: ## Export static MuJoCo WASM meshes, rehearsed piano plans, IK table & Baoding catalog
+	$(UV) run python scripts/export_web_assets.py
+
+web-install: ## Install frontend dependencies for the browser MuJoCo WASM playground
+	cd web && npm install
+
+web-dev: ## Start local Vite dev server for the MuJoCo WASM web playground (http://localhost:5173)
+	cd web && npm run dev
+
+web-build: ## Type-check and build static production bundle into web/dist/
+	cd web && npm run build
+
+web-preview: ## Preview the built static web/dist/ production bundle locally (http://localhost:4173)
+	cd web && npm run preview

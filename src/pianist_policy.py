@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import rapid_piano
 from fingering import (
     MIN_BIMANUAL_WRIST_GAP_M,
     FingeringPlan,
@@ -49,6 +50,7 @@ from protocol import (
     Score,
     Targets,
 )
+from rapid_rehearsal import refine
 from rehearsal import rehearse_and_refine_plan
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -510,12 +512,26 @@ def _finger_joint_keys(hand: str, finger: str) -> tuple[str, ...]:
     )
 
 
-def plan(score: Score) -> PianistPlan:
+def plan(score: Score) -> PianistPlan | rapid_piano.RapidPlan:
     """Unified Stage 1-7 planning entrypoint: IK + Bimanual Beam-DP + Nominal Rehearsal."""
     work_score = score
     adaptation = ScoreAdaptationReport(enabled=False, original_note_count=len(score.notes), retained_note_count=len(score.notes))
     if POLICY_FLAGS["adaptive_mode"]:
         work_score, adaptation = adapt_score_for_playability(score)
+
+    if (
+        POLICY_FLAGS["use_dp_search"]
+        and POLICY_FLAGS["use_feedback"]
+        and POLICY_FLAGS["use_rehearsal"]
+        and not POLICY_FLAGS["single_hand_only"]
+        and not POLICY_FLAGS["adaptive_mode"]
+        and rapid_piano.is_rapid(work_score)
+    ):
+        events = rapid_piano.assign(work_score)
+        if events is not None:
+            motion = rapid_piano.compile_plan(work_score, events)
+            summary = refine(motion, events)
+            return rapid_piano.RapidPlan(motion, summary)
 
     ik_solver = _get_ik_solver()
     f_plan: FingeringPlan = plan_fingering(
@@ -590,8 +606,11 @@ def _eval_pedal_target(pedals: tuple[PedalEvent, ...], t: float, lead_s: float) 
     return 1.0 if engaged else 0.0
 
 
-def step(plan_obj: PianistPlan, t: float, observation: Observation) -> Targets:
+def step(plan_obj: PianistPlan | rapid_piano.RapidPlan, t: float, observation: Observation) -> Targets:
     """50 Hz real-time controller with 10 independent finger state machines & closed-loop feedback."""
+    if isinstance(plan_obj, rapid_piano.RapidPlan):
+        return rapid_piano.step(plan_obj.motion, t, observation)
+
     if t < 0.005:
         plan_obj.reset_runtime_state()
 

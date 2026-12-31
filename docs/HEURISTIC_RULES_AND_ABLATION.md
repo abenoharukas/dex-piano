@@ -1,7 +1,7 @@
 # Heuristic Rules Registry, Policy Footprint & Interpretability Report
 
 Zero neural networks, zero gradient-trained weights, zero human demonstrations.
-Every planning, inverse-kinematics, execution, feedback, and rehearsal rule in `dex-piano` is deterministic, physically grounded, and mapped to an explicit trigger condition, action, scope, and regression test case.
+Every planning, inverse-kinematics, execution, feedback, and rehearsal rule in `heuristic-dexhand` is deterministic, physically grounded, and mapped to an explicit trigger condition, action, scope, and regression test case.
 
 ---
 

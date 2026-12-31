@@ -1,4 +1,4 @@
-# dex-piano — Unitree Dex5-S 双手通用 88 键钢琴演奏（MuJoCo / Heuristic Learning / 无神经网络）
+# heuristic-dexhand（启发式灵巧手）— Unitree Dex5-S 零神经网络灵巧操作（88 键双手钢琴 + 单手盘双球 + 网页版）
 
 基于 **MuJoCo 物理引擎** 与 **双手 Unitree Dex5-S 官方 22 自由度灵巧手（左 + 右共 44 关节自由度）+ 物理制音延音踏板**，在 **完整 88 键（A0–C8）独立铰链钢琴** 上，用纯代码启发式学习（**零神经网络、零强化学习、零人类示范**）对任意标准 MIDI 自动完成双手分手、Beam-Search 动态规划指法、DLS 数值逆运动学、标称物理模型自动排练与 50 Hz 闭环传感物理击键发声。
 
@@ -7,6 +7,23 @@
 | ![Dex5-S 双手演奏《致爱丽丝》](docs/media/piano_fur_elise.gif) | ![Dex5-S 盘双球 40x50 mm](docs/media/baoding_40x50.gif) |
 
 ![Dex5-S 双手 88 键大钢琴全景截图](docs/media/piano_bimanual.png)
+
+## 纯前端网页版（MuJoCo 4.2 WASM + Three.js + Web Audio）
+
+项目现已内置纯静态前端网页版（[web/](web/)），与本地 Python 桌面版共享同一套 **MuJoCo 4.2.0** 物理引擎与零神经网络启发式控制逻辑——**无需后端推理服务、无需 GPU，直接用访客浏览器本地 CPU 实时运行物理仿真**：
+
+- **物理引擎**：`@mujoco/mujoco@4.2.0`（官方 Emscripten 编译 MuJoCo WASM），浏览器内实跑完整 88 键独立铰链钢琴（51 执行器）与单手盘双球（22 执行器 + 两颗 6-DoF 自由木球）及 Unitree Dex5-S Stribeck 动态关节摩擦。
+- **3D 渲染**：Three.js + WebGL 直接从 MuJoCo `mesh_vert` / `geom_xpos` / `geom_xmat` 实时同步渲染，支持多机位切换、自由环绕与手指透视。
+- **双手 88 键钢琴模式**：TypeScript 50 Hz 闭环控制策略（[web/src/piano/policy.ts](web/src/piano/policy.ts)）+ 12 首预排练曲目 + **拖入/上传任意 `.mid` 乐谱浏览器内毫秒级启发式规划** + 底部 88 键实时点击物理击键 + 纯物理触键触发 Web Audio API 复音钢琴音源。
+- **单手盘双球模式**：闭环 `SWAP + RECENTER` 控制器与多组 20–50 mm 球径切换、独立掌面转角/圈数裁判、环绕镜头、手指半透明透视与 20 ms 延迟丢帧注入（`D`）。
+
+```bash
+make web-install  # 安装 web/ 前端依赖（Node.js / npm）
+make web-dev      # 启动本地开发预览（http://localhost:5173）
+make web-build    # 构建纯静态部署包到 web/dist/（可直接托管至 Cloudflare Pages / GitHub Pages / Vercel）
+make web-preview  # 本地预览构建后的静态产物（http://localhost:4173）
+make web-assets   # （可选）重新从 Python 模型导出轻量化网格、预排练曲谱与 88 键 IK 表
+```
 
 ## 一键运行（`uv` + `Makefile`）
 
@@ -34,6 +51,20 @@ make demo         # 打开阶段 1A 单指按 C4 近景演示
 
 > macOS 提示：`make play` / `make demo` 会自动解析 `uv` 独立版 Python 的 `libpython3.12.dylib` 并切换到 `mjpython` 启动原生 3D 窗口，无需手动配置环境变量。
 > 窗口操作：**左键拖拽**旋转、**右键拖拽**平移、**滚轮**缩放、按 **`[` / `]`** 切换预设机位（自由视角 / `full_piano` 全景 / `overview` / `hand_closeup` 近景 / `top_view` 俯视）、**空格**暂停/继续。
+
+## 李斯特《钟》快速跳奏复测
+
+用本地双谱表 MusicXML 的前 40 秒核对音高和落拍。默认文件为 `logs/la_campanella_sheet.mxl`，不随仓库分发。若另存了乐谱，可传入 `LISZT_SCORE=/path/to/score.mxl`。运行 `make clean-logs` 会删除 `logs/` 中的本地乐谱和导出文件。
+
+```bash
+make play-liszt       # 排练后打开窗口，演奏一遍并输出实际命中和音频逾期统计
+make eval-liszt       # 使用独立裁判，写入 logs/liszt_physical.json
+make render-liszt     # 导出带物理触键声音的 logs/liszt_physical.mp4
+```
+
+三个入口共用 `LISZT_SECONDS`，默认 40。评测入口要求所有目标音都命中、无多余触发、物理检查通过，且 95% 的起音误差不超过 20 毫秒。起音以琴键越过物理阈值的时间为准。不同版本的 MusicXML 或 MIDI 可能有不同的声部、速度和装饰音，需分别评测。
+
+读谱时，各声部和踏板共用小节内的分段速度。对连续快速大跳，[双手规划器](src/rapid_piano.py) 根据键距和间隔分配手指，按实时腕位与速度控制滑轨。[局部排练](src/rapid_rehearsal.py) 从相同的仿真状态试弹，先排除物理违规和错漏音，再微调指尖和腕部的落键时间。短促跳奏会较早离键，力度和延音仍可能与谱面有明显差异。窗口把实测琴键和踏板事件按采样点排入音频队列，用同一段仿真产生的画面同步显示。
 
 ## 场景与物理特性
 
@@ -76,7 +107,7 @@ make demo         # 打开阶段 1A 单指按 C4 近景演示
 ## 目录结构
 
 ```text
-dex-piano/
+heuristic-dexhand/
 ├── Makefile                    # 一键命令入口（setup / build / calibrate / eval / play / baoding / test）
 ├── eval.py                     # 阶段 1 冻结独立裁判（六维指标 / 物理扰动 / 实时 3D 观赏）
 ├── capabilities.json           # 阶段 0 版本化机器人物理能力标定表（含模型 SHA-256 指纹）
@@ -101,7 +132,9 @@ dex-piano/
 │   ├── dex5s_piano_mvp.xml     # 阶段 1A 4 键小场景
 │   ├── dex5s_piano_88.xml      # 完整 88 键大钢琴场景
 │   └── dex5s_baoding.xml       # 单手盘双球场景
+├── web/                        # 纯前端 MuJoCo 4.2 WASM + Three.js 交互式网页版（双手钢琴 + 盘双球）
 ├── scripts/
+│   ├── export_web_assets.py    # 导出网页版静态网格、预排练曲谱、88 键 IK 表与盘双球目录
 │   ├── build_dev_benchmarks.py # 开发集标准 .mid 生成器
 │   ├── seal_blind_benchmarks.py# 盲测集封存与校验脚本
 │   ├── freeze_and_blind_eval.py# 阶段 7 冻结与盲测脚本

@@ -855,7 +855,7 @@ def _print_report_table(results: list[PieceEvalMetrics], policy_path: Path, poli
     r0 = results[0]
     print("=" * 114)
     print(
-        f"dex-piano Frozen Judge ({EVAL_CONFIG.version}) | Policy: {policy_path.name} "
+        f"heuristic-dexhand Frozen Judge ({EVAL_CONFIG.version}) | Policy: {policy_path.name} "
         f"({r0.policy_total_bytes} B = {r0.policy_code_bytes} code + {r0.policy_data_bytes} data | sha256={policy_sha[:12]})"
     )
     print("=" * 114)

@@ -107,6 +107,48 @@ def _infer_midi_track_hands(mid: mido.MidiFile) -> dict[int, str]:
     return by_track
 
 
+def _measure_clock(measure: ET.Element, divs: int, bpm: float):
+    """Collect tempo marks before reading voices. <backup> rewinds beats, never tempo."""
+    tick = 0
+    changes = {}
+    grace_leads = {}
+    pending = []
+    for element in measure:
+        duration = int(element.findtext("duration") or 0)
+        if element.tag == "backup":
+            tick = max(0, tick - duration)
+        elif element.tag == "forward":
+            tick += duration
+        elif element.tag == "note":
+            if element.find("grace") is not None:
+                pending.append(element)
+                continue
+            # Consecutive ornaments precede the main beat in notation order.
+            for i, grace in enumerate(reversed(pending), 1):
+                grace_leads[grace] = 0.054 * i
+            pending.clear()
+            if element.find("chord") is None:
+                tick += duration
+        elif element.tag in ("direction", "sound"):
+            sound = element if element.tag == "sound" else element.find(".//sound")
+            if sound is not None and "tempo" in sound.attrib:
+                offset = sound.findtext("offset") or element.findtext("offset") or 0
+                changes[max(0, tick + float(offset))] = max(10.0, float(sound.attrib["tempo"]))
+
+    marks = sorted(changes.items())
+
+    def seconds(at: float) -> float:
+        start, elapsed, rate = 0, 0.0, bpm
+        for boundary, new_rate in marks:
+            if boundary >= at:
+                break
+            elapsed += (boundary - start) * 60.0 / (divs * rate)
+            start, rate = boundary, new_rate
+        return elapsed + (at - start) * 60.0 / (divs * rate)
+
+    return seconds, marks[-1][1] if marks else bpm, len(marks), grace_leads
+
+
 def load_musicxml_score(
     xml_path: Path | str,
     prep_time_s: float = 0.0,
@@ -140,32 +182,28 @@ def load_musicxml_score(
     chord_group_seq = 0
 
     for meas in root.findall(".//measure"):
+        divs = max(1, int(meas.findtext("attributes/divisions") or divs))
+        seconds, bpm, count, grace_leads = _measure_clock(meas, divs, bpm)
+        tempo_changes += count
         m_pos = 0
         max_pos = 0
         prev_onset_ticks = 0
         prev_cg_id = 0
 
         for el in meas:
-            if el.tag == "attributes":
-                d_el = el.find("divisions")
-                if d_el is not None and d_el.text:
-                    divs = max(1, int(d_el.text))
-            elif el.tag == "direction":
+            if el.tag == "direction":
                 for d_tag in el.findall(".//dynamics/*"):
                     tag_l = d_tag.tag.lower()
                     if tag_l in _DYN_TAG_TO_VEL:
                         cur_vel = _DYN_TAG_TO_VEL[tag_l]
                 snd = el.find(".//sound")
                 if snd is not None:
-                    if "tempo" in snd.attrib:
-                        bpm = max(10.0, float(snd.attrib["tempo"]))
-                        tempo_changes += 1
                     if "dynamics" in snd.attrib:
                         # MusicXML sound dynamics is percentage of mezzo-forte (100 -> ~90 MIDI vel)
                         cur_vel = max(24, min(124, int(round(float(snd.attrib["dynamics"]) * 0.90))))
                 for ped in el.findall(".//pedal"):
                     ptype = ped.attrib.get("type", "")
-                    t_ped = cur_time_s + (m_pos / divs) * (60.0 / bpm)
+                    t_ped = cur_time_s + seconds(m_pos + float(el.findtext("offset") or 0))
                     if ptype in ("start", "continue"):
                         raw_pedals.append(PedalEvent(time_s=t_ped, value=127))
                     elif ptype == "stop":
@@ -174,9 +212,6 @@ def load_musicxml_score(
                         raw_pedals.append(PedalEvent(time_s=max(0.0, t_ped - 0.018), value=0))
                         raw_pedals.append(PedalEvent(time_s=t_ped + 0.012, value=127))
             elif el.tag == "sound":
-                if "tempo" in el.attrib:
-                    bpm = max(10.0, float(el.attrib["tempo"]))
-                    tempo_changes += 1
                 if "dynamics" in el.attrib:
                     cur_vel = max(24, min(124, int(round(float(el.attrib["dynamics"]) * 0.90))))
             elif el.tag == "backup":
@@ -211,12 +246,12 @@ def load_musicxml_score(
                         hand_str = "right" if staff_num == 1 else "left"
                         voice_s = el.findtext("voice") or "1"
 
-                        t_on = cur_time_s + (onset_ticks / divs) * (60.0 / bpm)
+                        t_on = cur_time_s + seconds(onset_ticks)
                         if is_grace:
                             dur_s = 0.052
-                            t_on = max(0.0, t_on - 0.054)
+                            t_on = max(0.0, t_on - grace_leads.get(el, 0.054))
                         else:
-                            dur_s = max(0.045, (dur_ticks / divs) * (60.0 / bpm))
+                            dur_s = max(0.045, seconds(onset_ticks + dur_ticks) - seconds(onset_ticks))
 
                         is_stacc = el.find(".//staccato") is not None
                         is_arp = el.find(".//arpeggiate") is not None
@@ -239,7 +274,7 @@ def load_musicxml_score(
                     m_pos += dur_ticks
                     max_pos = max(max_pos, m_pos)
 
-        cur_time_s += (max_pos / divs) * (60.0 / bpm)
+        cur_time_s += seconds(max_pos)
         if max_seconds is not None and cur_time_s > max_seconds + 1.0:
             break
 

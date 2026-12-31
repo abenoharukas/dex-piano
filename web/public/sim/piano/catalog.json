@@ -1,0 +1,186 @@
+[
+  {
+    "id": "fur_elise",
+    "title": "F\u00fcr Elise",
+    "titleZh": "\u81f4\u7231\u4e3d\u4e1d",
+    "composer": "L. van Beethoven",
+    "category": "classical",
+    "badge": "Blind 100% PASS",
+    "noteCount": 69,
+    "durationS": 23.307,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/fur_elise.json"
+  },
+  {
+    "id": "bimanual_accompaniment",
+    "title": "Bimanual Accompaniment",
+    "titleZh": "\u53cc\u624b\u4f34\u594f\u4e0e\u4e3b\u65cb\u5f8b",
+    "composer": "Dev Suite #11",
+    "category": "bimanual",
+    "badge": "Bimanual 23/23",
+    "noteCount": 23,
+    "durationS": 11.06,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/bimanual_accompaniment.json"
+  },
+  {
+    "id": "sustain_pedal_etude",
+    "title": "Sustain Pedal Etude",
+    "titleZh": "\u5ef6\u97f3\u8e0f\u677f\u7ec3\u4e60\u66f2 (CC64)",
+    "composer": "Dev Suite #12",
+    "category": "bimanual",
+    "badge": "Physical Pedal",
+    "noteCount": 12,
+    "durationS": 8.13,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": true,
+    "planUrl": "sim/piano/plans/sustain_pedal_etude.json"
+  },
+  {
+    "id": "ode_to_joy",
+    "title": "Ode to Joy",
+    "titleZh": "\u6b22\u4e50\u9882",
+    "composer": "L. van Beethoven",
+    "category": "classical",
+    "badge": "62/62 PASS",
+    "noteCount": 62,
+    "durationS": 35.737,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/ode_to_joy.json"
+  },
+  {
+    "id": "jingle_bells",
+    "title": "Jingle Bells",
+    "titleZh": "\u94c3\u513f\u54cd\u53ee\u5f53",
+    "composer": "J. Pierpont",
+    "category": "classical",
+    "badge": "51/51 PASS",
+    "noteCount": 51,
+    "durationS": 35.609,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/jingle_bells.json"
+  },
+  {
+    "id": "twinkle_twinkle",
+    "title": "Twinkle Twinkle",
+    "titleZh": "\u5c0f\u661f\u661f",
+    "composer": "Traditional",
+    "category": "classical",
+    "badge": "42/42 PASS",
+    "noteCount": 42,
+    "durationS": 28.114,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/twinkle_twinkle.json"
+  },
+  {
+    "id": "greensleeves",
+    "title": "Greensleeves",
+    "titleZh": "\u7eff\u8896\u5b50",
+    "composer": "Traditional English",
+    "category": "classical",
+    "badge": "Blind 100% Recall",
+    "noteCount": 85,
+    "durationS": 57.18,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/greensleeves.json"
+  },
+  {
+    "id": "canon_in_d",
+    "title": "Canon in D",
+    "titleZh": "D\u5927\u8c03\u5361\u519c",
+    "composer": "J. Pachelbel",
+    "category": "classical",
+    "badge": "Blind Test",
+    "noteCount": 64,
+    "durationS": 46.369,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": true,
+    "planUrl": "sim/piano/plans/canon_in_d.json"
+  },
+  {
+    "id": "minuet_in_g",
+    "title": "Minuet in G",
+    "titleZh": "G\u5927\u8c03\u5c0f\u6b65\u821e\u66f2",
+    "composer": "C. Petzold / J. S. Bach",
+    "category": "classical",
+    "badge": "Blind Test",
+    "noteCount": 72,
+    "durationS": 26.16,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/minuet_in_g.json"
+  },
+  {
+    "id": "swan_lake",
+    "title": "Swan Lake Theme",
+    "titleZh": "\u5929\u9e45\u6e56\u4e3b\u9898",
+    "composer": "P. I. Tchaikovsky",
+    "category": "classical",
+    "badge": "Blind 93.6%",
+    "noteCount": 77,
+    "durationS": 51.08,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": true,
+    "planUrl": "sim/piano/plans/swan_lake.json"
+  },
+  {
+    "id": "c_major_scale",
+    "title": "C Major Scale",
+    "titleZh": "C\u5927\u8c03\u97f3\u9636",
+    "composer": "Dev Suite #01",
+    "category": "etude",
+    "badge": "15/15 PASS",
+    "noteCount": 15,
+    "durationS": 10.336,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/c_major_scale.json"
+  },
+  {
+    "id": "chromatic_scale",
+    "title": "Chromatic Scale",
+    "titleZh": "13\u97f3\u534a\u97f3\u9636",
+    "composer": "Dev Suite #03",
+    "category": "etude",
+    "badge": "Black & White",
+    "noteCount": 13,
+    "durationS": 9.836,
+    "hands": [
+      "right"
+    ],
+    "hasPedal": false,
+    "planUrl": "sim/piano/plans/chromatic_scale.json"
+  }
+]

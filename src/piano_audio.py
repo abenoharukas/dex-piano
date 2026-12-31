@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import threading
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -44,9 +46,14 @@ class PianoSynth:
     def __init__(self, sample_rate: int = SAMPLE_RATE, master_gain: float = 0.28):
         self.sample_rate = sample_rate
         self.master_gain = master_gain
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self._frame = 0
+        self._origin = 0
+        self._pending: deque[tuple[int,Callable,tuple]] = deque()
+        self.late_events = 0
         self._voices: list[_Voice] = []
         self._sustain_engaged: bool = False
+        self._paused: bool = False
         self._stream = None
 
     def start(self) -> bool:
@@ -68,6 +75,31 @@ class PianoSynth:
         except Exception:
             self._stream = None
             return False
+
+    def begin_piece(self, lead_s: float = 0.060) -> None:
+        """Reserve a short lookahead for the next batch of physical substeps."""
+        with self._lock:
+            self._pending.clear()
+            self._voices.clear()
+            self._sustain_engaged = False
+            self._paused = False
+            self._origin = self._frame + round(self.sample_rate * lead_s)
+            self.late_events = 0
+
+    def set_paused(self, paused: bool) -> None:
+        """Freeze or resume playback clock without dropping queued events."""
+        with self._lock:
+            self._paused = bool(paused)
+
+    def schedule(self, time_s: float, action: Callable, *args) -> None:
+        """Queue observed key and pedal transitions in simulation order."""
+        with self._lock:
+            frame = self._origin + round(time_s * self.sample_rate)
+            if frame < self._frame:
+                self.late_events += 1
+                # A missed deadline must not shift the rest of the performance.
+                frame = self._frame
+            self._pending.append((frame, action, args))
 
     def stop(self) -> None:
         if self._stream is not None:
@@ -118,7 +150,25 @@ class PianoSynth:
         return math.exp(-age_s / tau)
 
     def _callback(self, outdata: np.ndarray, frames: int, _time_info, _status) -> None:
-        t = (np.arange(frames, dtype=np.float64) / self.sample_rate)
+        with self._lock:
+            if self._paused:
+                outdata.fill(0)
+                return
+            end = self._frame + frames
+            cur = 0
+            while self._pending and self._pending[0][0] < end:
+                frame, action, args = self._pending.popleft()
+                pos = max(cur, frame - self._frame)
+                if pos > cur:
+                    self._render(outdata[cur:pos], pos - cur)
+                action(*args)
+                cur = pos
+            if cur < frames:
+                self._render(outdata[cur:], frames - cur)
+            self._frame = end
+
+    def _render(self, outdata: np.ndarray, frames: int) -> None:
+        t = np.arange(frames, dtype=np.float64) / self.sample_rate
         left = np.zeros(frames, dtype=np.float64)
         right = np.zeros(frames, dtype=np.float64)
 

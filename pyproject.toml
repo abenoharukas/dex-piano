@@ -1,7 +1,7 @@
 [project]
-name = "dex-piano"
-version = "0.2.0"
-description = "Unitree Dex5-S virtual dexterous hand playing an 88-key piano in MuJoCo (zero neural nets / heuristic control)"
+name = "heuristic-dexhand"
+version = "0.3.0"
+description = "Heuristic DexHand (Unitree Dex5-S) — zero-neural-net MuJoCo dexterous manipulation (bimanual 88-key piano, single-hand Baoding balls, and browser MuJoCo WASM playground)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
