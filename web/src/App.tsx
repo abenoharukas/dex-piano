@@ -18,7 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { MujocoThreeViewport } from './mujoco/threeScene';
-import { PhysicalPianoAudio } from './audio/pianoAudio';
+import { PhysicalPianoAudio, type PianoAudioStatus } from './audio/pianoAudio';
 import {
   PIANO_CAMERA_PRESETS,
   PianoSimEngine,
@@ -72,6 +72,7 @@ export const App: React.FC = () => {
   const [mode, setMode] = useState<DemoMode>('piano');
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<PianoAudioStatus>('loading');
   const [speed, setSpeed] = useState(1.0);
   const [loading, setLoading] = useState<{ active: boolean; pct: number; text: string }>({
     active: true,
@@ -149,10 +150,12 @@ export const App: React.FC = () => {
     if (!viewportHostRef.current) return;
     const vp = new MujocoThreeViewport(viewportHostRef.current);
     const audio = new PhysicalPianoAudio();
+    const unsubAudio = audio.onStatusChange(setAudioStatus);
     viewportRef.current = vp;
     audioRef.current = audio;
 
     return () => {
+      unsubAudio();
       pianoEngineRef.current?.dispose();
       baodingEngineRef.current?.dispose();
       pianoEngineRef.current = null;
@@ -398,10 +401,26 @@ export const App: React.FC = () => {
               type="button"
               className={`icon-btn${!muted ? ' accent' : ''}`}
               onClick={handleToggleMute}
-              title={muted ? '开启物理触键钢琴音效' : '静音'}
+              title={
+                muted
+                  ? '开启 Yamaha C5 真实三角钢琴采样音效 (Salamander Grand Piano)'
+                  : audioStatus === 'sampled'
+                    ? 'Yamaha C5 真实三角钢琴采样已就绪 · 点击静音'
+                    : audioStatus === 'loading'
+                      ? '正在加载 Yamaha C5 三角钢琴采样...'
+                      : '合成器回退模式 · 点击静音'
+              }
             >
               {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-              <span>{muted ? '静音' : '音效'}</span>
+              <span>
+                {muted
+                  ? '静音'
+                  : audioStatus === 'sampled'
+                    ? '三角钢琴'
+                    : audioStatus === 'loading'
+                      ? '加载音色'
+                      : '音效'}
+              </span>
             </button>
           )}
 

@@ -70,7 +70,7 @@ make render-liszt     # 导出带物理触键声音的 logs/liszt_physical.mp4
 
 - **完整 88 键大钢琴**（[dex5s_piano_88.xml](scene/dex5s_piano_88.xml)）：`A0`（MIDI 21）到 `C8`（MIDI 108），共 **52 个白键 + 36 个黑键**，全部独立后端铰链、质量、限位、回弹弹簧与阻尼；中央 C（`C4`）位于 `x = 0`，总宽 `1.22 m`。
 - **Unitree Dex5-S 右手 + 原版 Stribeck 动态关节摩擦**（22 自由度 + 三轴手腕滑轨 `wrist_x/y/z`，共 113 自由度、25 执行器）：模型与 45 个机械/硅胶指腹 STL 网格来自官方 [`unitreerobotics/unitree_ros`](https://github.com/unitreerobotics/unitree_ros/tree/aba18f45d1bc4398b9e78293c63f4e2e6c520b71/robots/dexterous_hand_description/dex5_s)（BSD-3-Clause），关节 SysID 参数与每步动态 Stribeck 摩擦公式 `dynamic + (static - dynamic) * exp(-(qvel/speed)^2)` 来自 [`unitreerobotics/unitree_dex5s_pen_spin`](https://github.com/unitreerobotics/unitree_dex5s_pen_spin/tree/c94e1e8496f743f469d14475475166b14923747c) 与 [`unitree/eval.py`](https://github.com/Trinkle23897/beating-neural-nets/blob/main/unitree/eval.py)，详见 [SOURCE.md](assets/dex5s_right/SOURCE.md)。
-- **纯物理接触发声**（[piano_audio.py](src/piano_audio.py)）：仅当 MuJoCo 琴键铰链被硅胶指腹真实压过阈值时才触发 `sounddevice` 44.1 kHz 复音合成器并点亮金色键面，绝不按乐谱假发声。
+- **纯物理接触发声**（[piano_audio.py](src/piano_audio.py) / [pianoAudio.ts](web/src/audio/pianoAudio.ts)）：仅当 MuJoCo 琴键铰链被硅胶指腹真实压过阈值时才触发 **Yamaha C5 真实三角钢琴采样（Salamander Grand Piano, CC BY 3.0）** 并点亮金色键面，结合物理角速度力度映射与 CC64 延音踏板制音器模型，绝不按乐谱假发声。
 
 ## 实测验收结果（阶段 0 → 阶段 7 全流程闭环）
 
@@ -185,3 +185,5 @@ heuristic-dexhand/
 - **Unitree 官方 Dex5-S 模型与参数**：
   - URDF 与 STL 网格：[unitreerobotics/unitree_ros (`dex5_s`)](https://github.com/unitreerobotics/unitree_ros/tree/aba18f45d1bc4398b9e78293c63f4e2e6c520b71/robots/dexterous_hand_description/dex5_s)
   - 关节 SysID 参数：[unitreerobotics/unitree_dex5s_pen_spin](https://github.com/unitreerobotics/unitree_dex5s_pen_spin/tree/c94e1e8496f743f469d14475475166b14923747c)
+- **真实三角钢琴采样音源**：
+  - [Salamander Grand Piano (Yamaha C5)](https://github.com/Tonejs/audio/tree/master/salamander) — Alexander Holm 录制（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)），Web MP3 分发自 Tone.js Audio 仓库。

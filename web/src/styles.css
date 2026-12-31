@@ -222,6 +222,8 @@ body,
   gap: 6px;
   height: 36px;
   padding: 0 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--bg-panel);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);

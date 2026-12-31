@@ -142,6 +142,8 @@ export class PianoSimEngine {
 
   async init(onProgress?: (pct: number, text: string) => void): Promise<void> {
     onProgress?.(5, 'Initializing MuJoCo 4.2 WASM runtime...');
+    // Pre-fetch Yamaha C5 Salamander Grand Piano samples (~1.96 MB) in parallel
+    void this.audio.preloadSamples();
     const mujoco = await getMujoco();
     this.mujoco = mujoco;
 

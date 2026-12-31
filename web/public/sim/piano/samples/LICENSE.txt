@@ -1,0 +1,10 @@
+Salamander Grand Piano V3 (Yamaha C5) Web MP3 Samples
+=====================================================
+
+Original Creator: Alexander Holm
+Source Distribution: Tone.js Audio Repository (https://github.com/Tonejs/audio/tree/master/salamander)
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+You are free to share and adapt these samples for any purpose, provided
+appropriate attribution is given to Alexander Holm (Salamander Grand Piano).
