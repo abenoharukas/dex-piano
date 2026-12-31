@@ -2,6 +2,12 @@
 
 基于 **MuJoCo 物理引擎** 与 **双手 Unitree Dex5-S 官方 22 自由度灵巧手（左 + 右共 44 关节自由度）+ 物理制音延音踏板**，在 **完整 88 键（A0–C8）独立铰链钢琴** 上，用纯代码启发式学习（**零神经网络、零强化学习、零人类示范**）对任意标准 MIDI 自动完成双手分手、Beam-Search 动态规划指法、DLS 数值逆运动学、标称物理模型自动排练与 50 Hz 闭环传感物理击键发声。
 
+| 双手 88 键《致爱丽丝》物理击键（GIF） | 单手盘双球 40 mm / 50 mm 双圈（GIF） |
+| :---: | :---: |
+| ![Dex5-S 双手演奏《致爱丽丝》](docs/media/piano_fur_elise.gif) | ![Dex5-S 盘双球 40x50 mm](docs/media/baoding_40x50.gif) |
+
+![Dex5-S 双手 88 键大钢琴全景截图](docs/media/piano_bimanual.png)
+
 ## 一键运行（`uv` + `Makefile`）
 
 本仓库使用 **`uv`** 管理 Python 3.12 环境，所有常用操作都封装在 [Makefile](Makefile) 中：
@@ -17,7 +23,12 @@ make eval-blind   # 运行阶段 7 封板盲测集 benchmarks/blind_test/（12 �
 make ablation     # 运行 6 组模块消融实验（标定 / DP 搜索 / 排练 / 闭环反馈 / 双手）
 make render       # 离线导出 1280x720 50fps 画中画 .mp4 录像（带真实物理接触音轨）
 make play         # 打开 3D 窗口连续演奏双手伴奏 +《致爱丽丝》+ 延音踏板练习曲 +《欢乐颂》（或传 MIDI=path.mid）
-make test         # 运行全部无窗口物理、裁判、标定重放与精度回归测试
+make baoding-fast # 打开双圈面板，默认橙球 40 mm、蓝球 50 mm
+uv run python view_baoding.py --single-turn  # 30 mm 双球转一圈后托稳
+make baoding      # 打开单手盘双球（健身球 / 保定球）实时 3D 旋转窗口
+make eval-baoding # 运行单手盘双球标称 + 7 组物理扰动评测（输出 logs/baoding/eval_report.json）
+make render-baoding # 导出 1280x720 50fps 掌心俯视 + 斜视画中画连续 3+ 圈录像（logs/baoding/baoding_topdown.mp4）
+make test         # 运行全部无窗口物理、裁判、标定重放、钢琴与盘双球回归测试
 make demo         # 打开阶段 1A 单指按 C4 近景演示
 ```
 
@@ -46,44 +57,88 @@ make demo         # 打开阶段 1A 单指按 C4 近景演示
    - **物理扰动泛化（刚度 ±20% / 键床偏移 ±1.5 mm）**：盲测总命中率从标称 `70.1% (665/949)` 仅微降至 `69.1% (2624/3796)`（衰减仅 `1.0%`）。
 3. **阶段 0 物理能力标定（[capabilities.json](capabilities.json)，1,377 次仿真试验 + 88/88 全键逐键验证）**
    - 88 键（`A0..C8`）单音命中 **`88/88 (100.0%)` 零误触**，支持 `--replay <sample_id>` 逐比特确定性重放与模型哈希变更自动失效校验。
+4. **独立小实验：单手盘双球 / 保定球（[view_baoding.py](view_baoding.py) / [baoding_policy.py](src/baoding_policy.py)，零神经网络）**
+
+   ![Dex5-S 单手盘双球 40 mm / 50 mm 关键帧](docs/media/baoding_40x50_frames.jpg)
+
+   - **双圈面板**。运行 `make baoding` 或 `make baoding-fast`。右侧 A、B 滑块分别连续调节 20–50 mm 直径。面板显示两位小数，仿真保留未取整的直径。拖动时暂停并预览球径，松开后按木材密度重建两个球的质量、惯量、碰撞体与初始位置，重新计圈。空格暂停或继续，R 重播，T 切换手指透明度。默认橙球 40 mm、蓝球 50 mm，两圈用时 9.52 秒，保持 1 秒后净转 747.0°（[动图预览](docs/media/baoding_40x50.gif)，本地录像导出路径 `logs/baoding/two_laps_40x50.mp4`）。
+   - **环绕镜头**。默认围绕掌心缓慢旋转，90 秒一圈，双球停稳后继续环绕。按 O 或点击右侧 Orbit 开关，空格同时暂停动作和镜头。拖动画面可接管镜头，滚轮缩放，再按 O 从当前角度继续。点击 Top view 切换到固定俯视，或用 `make baoding BAODING_ARGS="--camera palm_top"` 直接以俯视启动。
+   - **控制方式**。手腕固定，两球自由运动。动作文件只提供手指关节目标，球位由接触和摩擦决定。松开滑块后，面板按两个球的实际直径和顺序查找动作，在独立的 MuJoCo 仿真里跑完整段动作，包括最后 1 秒的拢指保持。通过后才开始播放。重播会重建初始状态，沿用本次已验证的动作并清空反馈状态。
+   - **50 Hz 闭环控制**。预演时记录每个控制时刻的球心位置、速度、接触区域和手指接触点的雅可比矩阵。运行时每 20 毫秒读取两个球在掌心坐标系下的位置、速度和接触变化，通过[反馈控制器](src/baoding_feedback.py)微调关节目标。面板的毫米数是两球中较大的位置误差。预测 40 毫秒后偏差超过 2.5 毫米时，通常会切换到保护托球。球正在滚向掌根且手指尚未接住时，允许短暂继续拦截。
+   - **延迟测试**。转动时按 D 模拟漏执行一次手指指令，物理仿真继续运行。出现 `Protective hold` 后，控制器以切换时的手形和球位为目标稳定两球，误差也改为相对该球位计算。本轮不会自动续转，按 R 从头重播。保护不能保证在所有时刻接住球。运行 `uv run python scripts/eval_baoding_feedback.py` 对照相同动作的开环和闭环结果，报告写入 `logs/baoding/feedback_report.json`，分别记录托住双球和完成两圈。
+   - **新尺寸**。没有可用动作时，[规划器](scripts/plan_baoding.py) 会在后台搜索，可能需要几分钟。`Planning` 显示搜索进度，此时窗口里的球保持静止。再次拖动会取消旧任务。成功的动作缓存在 `logs/baoding/plans/`。两轮搜索均未通过时，面板显示 `No verified motion`，可按 `Retry` 换种子重试，或复位到 40/50 mm。20–50 mm 是可调范围，不能保证每一对尺寸都能找到双圈动作。
+   - **复测**。运行 `uv run python scripts/eval_baoding.py --grid` 检查 26、28、30 mm 的 9 种配对。用 `make baoding BAODING_ARGS="--diameters 30.25 26.25 --duration 30"` 打开指定尺寸，动作结束后自动关闭。用 `uv run python tests/baoding_window.py` 在真实窗口自动检查连续拖动、重播、无缓存规划和复位。用 `uv run python scripts/render_baoding_video.py --fast --diameters 40 50` 导出录像。
+   - **30 mm 双球单圈演示**用水平固定手掌，按观测到的球心连线转角收手。运行 `uv run python scripts/render_baoding_video.py --single-turn` 可导出 26 秒录像至 `logs/baoding/single_turn.mp4`。俯视图将手指设为半透明，右下角保留实体视图。标称仿真在 21.2 秒转满一圈，收手后净转 367.5°。食指侧摆最大越限约 1.64°，仅用于仿真。下面的数据对应原有的 27 mm 连续模式。
+   - 固定腕部掌心朝上（`nu == 22`、`neq == 0`、零外力、两颗 6-DoF 自由木球 `D = 27.0 mm`、`8.04 g`），通过 `SWAP + RECENTER` 双阶段闭环启发式接力状态机实现连续稳定旋转：
+   - **标称成绩（125 s）**：净转角 **`+1214.6°`（连续 `3` 整圈、`6` 次换位，`three_laps_pass = True`，平均 `37.14 s/圈`；240 s 持续转至 `+1750.8° / 4+ 整圈`）**，掉球 `False`，最大接触穿透 `1.76 mm`，求解器告警 `0`。
+   - **固定策略物理扰动（7 组）**：`7/7` 零掉球、`7/7` 零求解器告警，其中 `4/7`（`dia_minus_1mm`、`dia_plus_1mm`、`fric_high`、`pos_shift_x`）零调参完成 `180°–675°` 换位/整圈（运行 `make eval-baoding` / `make render-baoding` 可分别生成 `logs/baoding/eval_report.json` 与 `logs/baoding/baoding_topdown.mp4`）。
 
 ## 目录结构
 
 ```text
 dex-piano/
-├── Makefile                 # 一键命令入口（setup / build / calibrate / eval / play / test）
-├── eval.py                  # 阶段 1 冻结独立裁判（六维指标 / 物理扰动 / 实时 3D 观赏）
-├── capabilities.json        # 阶段 0 版本化机器人物理能力标定表（含模型 SHA-256 指纹）
-├── pyproject.toml           # uv 项目依赖定义（mujoco, numpy, sounddevice, mido）
-├── uv.lock                  # 锁定依赖版本
-├── assets/dex5s_right/      # 官方 Dex5-S URDF、45 STL 网格、SysID v2 参数与许可
+├── Makefile                    # 一键命令入口（setup / build / calibrate / eval / play / baoding / test）
+├── eval.py                     # 阶段 1 冻结独立裁判（六维指标 / 物理扰动 / 实时 3D 观赏）
+├── capabilities.json           # 阶段 0 版本化机器人物理能力标定表（含模型 SHA-256 指纹）
+├── FREEZE_MANIFEST.json        # 阶段 7 盲测封板校验清单
+├── pyproject.toml              # uv 项目依赖定义（mujoco, numpy, sounddevice, mido, glfw）
+├── uv.lock                     # 锁定依赖版本
+├── assets/
+│   ├── dex5s_left/             # 官方 Dex5-S 左手 URDF 与 STL 网格
+│   ├── dex5s_right/            # 官方 Dex5-S 右手 URDF、STL 网格、SysID v2 参数与许可
+│   ├── baoding/                # 预规划的各尺寸双球动作文件（20–50 mm）
+│   └── baoding_fast.json       # 默认快速盘双球动作
 ├── benchmarks/
-│   ├── dev/                 # 开发集（10 首技能单测与基础曲目 .mid）
-│   └── blind_test/          # 独立封存盲测集（12 首公版古典 .mid，开发期隔离禁读）
+│   ├── dev/                    # 开发集（12 首技能单测与基础曲目 .mid）
+│   └── blind_test/             # 独立封存盲测集（12 首公版古典 .mid，开发期隔离禁读）
+├── docs/
+│   ├── HEURISTIC_RULES_AND_ABLATION.md
+│   └── media/                  # README 展示截图与动图
 ├── scene/
-│   ├── build_scene.py       # MJCF 场景生成器
-│   ├── dex5s_hand_only.xml  # 单独机械手
-│   ├── dex5s_piano_mvp.xml  # 阶段 1A 4 键小场景
-│   └── dex5s_piano_88.xml   # 完整 88 键大钢琴场景
+│   ├── build_scene.py          # 钢琴 MJCF 场景生成器
+│   ├── build_baoding_scene.py  # 盘双球 MJCF 场景生成器
+│   ├── dex5s_hand_only.xml     # 单独机械手
+│   ├── dex5s_piano_mvp.xml     # 阶段 1A 4 键小场景
+│   ├── dex5s_piano_88.xml      # 完整 88 键大钢琴场景
+│   └── dex5s_baoding.xml       # 单手盘双球场景
 ├── scripts/
 │   ├── build_dev_benchmarks.py # 开发集标准 .mid 生成器
-│   └── seal_blind_benchmarks.py# 盲测集封存与校验脚本
+│   ├── seal_blind_benchmarks.py# 盲测集封存与校验脚本
+│   ├── freeze_and_blind_eval.py# 阶段 7 冻结与盲测脚本
+│   ├── run_ablation.py         # 6 组模块消融实验
+│   ├── render_video.py         # 钢琴演奏离线录像渲染
+│   ├── eval_baoding.py         # 盘双球评测
+│   ├── eval_baoding_feedback.py# 盘双球反馈评测
+│   ├── plan_baoding.py         # 新球径后台动作规划器
+│   ├── search_baoding.py       # 盘双球动作搜索
+│   └── render_baoding_video.py # 盘双球离线录像渲染
 ├── src/
-│   ├── physics.py           # 88 键几何、Stribeck 动态摩擦、物理扰动与滞回事件检测
-│   ├── protocol.py          # 冻结评测配置与统一 plan/step 策略接口协议
-│   ├── midi_io.py           # 基于 mido 的多轨变速/CC64 标准 MIDI 解析与写出
-│   ├── calibrate.py         # 阶段 0 单指/组合物理扫描、首批回归与样本重放
-│   ├── baseline_policy.py   # 阶段 1 全键盘参考启发式策略
-│   ├── press_demo.py        # 阶段 1A 单指按键策略与日志
-│   ├── jingle_bells.py      # 88 键五指《Jingle Bells》独立闭环演示
-│   └── piano_audio.py       # 实时物理接触触发钢琴音源
+│   ├── physics.py              # 88 键几何、Stribeck 动态摩擦、物理扰动与滞回事件检测
+│   ├── protocol.py             # 冻结评测配置与统一 plan/step 策略接口协议
+│   ├── midi_io.py              # 基于 mido 的多轨变速/CC64 标准 MIDI 解析与写出
+│   ├── calibrate.py            # 阶段 0 单指/组合物理扫描、首批回归与样本重放
+│   ├── fingering.py            # 双手分手与 Beam-Search 动态规划指法
+│   ├── ik.py                   # DLS 数值逆运动学
+│   ├── rehearsal.py            # 标称物理模型自动排练
+│   ├── pianist_policy.py       # 阶段 2–6 完整启发式双手钢琴演奏策略
+│   ├── baseline_policy.py      # 阶段 1 全键盘参考启发式策略
+│   ├── press_demo.py           # 阶段 1A 单指按键策略与日志
+│   ├── jingle_bells.py         # 88 键五指《Jingle Bells》独立闭环演示
+│   ├── piano_audio.py          # 实时物理接触触发钢琴音源
+│   ├── visual_style.py         # 统一 3D 场景配色与视觉风格
+│   └── baoding_*.py            # 盘双球物理、动作、面板、反馈与策略模块
 ├── tests/
-│   ├── test_stage1a.py      # 阶段 1A 无窗口回归测试
-│   ├── test_jingle_bells.py # 88 键《Jingle Bells》无窗口回归测试
-│   ├── test_eval_judge.py   # 独立裁判 DP 匹配与合成边界事件单元测试
-│   └── test_stage0_stage1.py# Stribeck 公式、协议隔离、标定失效与重放测试
-├── view_demo.py             # 阶段 1A 3D 查看器
-├── view_jingle_bells.py     # 88 键《Jingle Bells》3D 演奏查看器
+│   ├── test_stage1a.py         # 阶段 1A 无窗口回归测试
+│   ├── test_jingle_bells.py    # 88 键《Jingle Bells》无窗口回归测试
+│   ├── test_eval_judge.py      # 独立裁判 DP 匹配与合成边界事件单元测试
+│   ├── test_stage0_stage1.py   # Stribeck 公式、协议隔离、标定失效与重放测试
+│   ├── test_stages2_to_6.py    # 阶段 2–6 IK/DP/踏板/排练回归测试
+│   ├── test_baoding.py         # 盘双球物理与策略回归测试
+│   └── baoding_window.py       # 盘双球交互窗口自动检查
+├── view_piano.py               # 双手 88 键钢琴 3D 演奏查看器
+├── view_baoding.py             # 单手盘双球交互式 3D 查看器
+├── view_demo.py                # 阶段 1A 3D 查看器
+├── view_jingle_bells.py        # 88 键《Jingle Bells》3D 演奏查看器
 ├── README.md
 └── TODO.md
 ```

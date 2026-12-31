@@ -69,6 +69,7 @@ from jingle_bells import (  # noqa: E402
 )
 from piano_audio import PianoSynth  # noqa: E402
 from physics import StribeckFriction  # noqa: E402
+from visual_style import apply_unitree_dex5s_appearance  # noqa: E402
 
 WHITE_RGBA = (0.96, 0.95, 0.92, 1.0)
 BLACK_RGBA = (0.11, 0.11, 0.13, 1.0)
@@ -83,6 +84,7 @@ def main():
     song_total_s = score[-1].start_s + score[-1].duration_s + 2.2
 
     model = mujoco.MjModel.from_xml_path(str(SCENE_88_PATH))
+    apply_unitree_dex5s_appearance(model)
     data = mujoco.MjData(model)
     stribeck = StribeckFriction(model)
     init_piano88_state(model, data, score)

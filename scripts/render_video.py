@@ -1,12 +1,15 @@
 """Offline HD `.mp4` Video + Synchronized Physical Contact Audio Exporter (`scripts/render_video.py`).
 
-Renders a 1280x720 @ 50 fps multi-camera MuJoCo piano performance video (with optional
-Picture-in-Picture close-up inset) and muxes sample-accurate 44.1 kHz stereo audio
-synthesized strictly from physical key & damper pedal events via `ffmpeg`.
+Renders a 1280x720 @ 50 fps MuJoCo piano performance video using the front-oblique
+over-fallboard close-up camera (`azimuth=-123.0, elevation=-48.5`, viewing all 10
+fingers and glowing keys unobscured from the front) and muxes sample-accurate 44.1 kHz
+stereo audio synthesized strictly from physical key & damper pedal events via `ffmpeg`.
+
+Supports both standard MIDI (`.mid`) and two-staff MusicXML sheet music (`.mxl`/`.musicxml`).
 
 Usage:
-  uv run python scripts/render_video.py --midi benchmarks/dev/10_jingle_bells.mid --out logs/jingle_bells.mp4
-  make render MIDI=benchmarks/dev/09_ode_to_joy.mid OUT=logs/ode_to_joy.mp4
+  uv run python scripts/render_video.py --midi logs/la_campanella_sheet.mxl --max-seconds 40 --out logs/la_campanella_front_40s.mp4
+  make render MIDI=benchmarks/dev/11_bimanual_accompaniment.mid OUT=logs/bimanual_demo.mp4
 """
 
 from __future__ import annotations
@@ -28,11 +31,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 from eval import _reset_to_frozen_initial_state, load_policy_module  # noqa: E402
-from midi_io import load_midi_score  # noqa: E402
+from midi_io import load_midi_score, load_musicxml_score  # noqa: E402
 from piano_audio import SAMPLE_RATE, PianoSynth  # noqa: E402
 from physics import (  # noqa: E402
     ALL_KEYS,
     KEY_INFO,
+    LEFT_ORIGIN_X_M,
     MIDI_MAX,
     MIDI_MIN,
     MIDI_TO_KEY,
@@ -52,11 +56,41 @@ from protocol import (  # noqa: E402
     Observation,
     Targets,
 )
+from visual_style import apply_unitree_dex5s_appearance, hide_piano_housing  # noqa: E402
 
 WHITE_RGBA = (0.96, 0.95, 0.92, 1.0)
 BLACK_RGBA = (0.11, 0.11, 0.13, 1.0)
 ACTIVE_WHITE_RGBA = (1.00, 0.72, 0.20, 1.0)
 ACTIVE_BLACK_RGBA = (0.95, 0.50, 0.12, 1.0)
+
+# Canonical front-oblique over-fallboard camera matching user reference framing
+FRONT_OBLIQUE_AZIMUTH_DEG = -123.0
+FRONT_OBLIQUE_ELEVATION_DEG = -48.5
+FRONT_OBLIQUE_FOVY_DEG = 40.0
+
+
+def _build_front_oblique_camera(active_pitches: list[int]) -> tuple[mujoco.MjvCamera, float]:
+    """Construct stationary `MjvCamera` at the exact `-123 deg / -48.5 deg` reference angle,
+    centered on the piece's active two-hand keyboard register so both hands stay in frame."""
+    cam = mujoco.MjvCamera()
+    cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+    cam.azimuth = FRONT_OBLIQUE_AZIMUTH_DEG
+    cam.elevation = FRONT_OBLIQUE_ELEVATION_DEG
+
+    if active_pitches:
+        xs = [KEY_INFO[MIDI_TO_KEY[p]][1] for p in active_pitches if MIDI_MIN <= p <= MIDI_MAX]
+        x_lo = min(xs) if xs else LEFT_ORIGIN_X_M
+        x_hi = max(xs) if xs else 0.15
+        span = max(0.35, x_hi - x_lo)
+        look_x = float(np.clip(0.5 * (x_lo + x_hi) - 0.015, -0.20, 0.24))
+        dist = float(np.clip(0.68 + max(0.0, span - 0.48) * 0.42, 0.70, 0.84))
+    else:
+        look_x = -0.08
+        dist = 0.72
+
+    cam.distance = dist
+    cam.lookat[:] = [look_x, 0.068, 0.021]
+    return cam, FRONT_OBLIQUE_FOVY_DEG
 
 
 def _synthesize_offline_wav(
@@ -70,7 +104,6 @@ def _synthesize_offline_wav(
     synth = PianoSynth(sample_rate=sample_rate, master_gain=0.30)
     total_samples = int(math.ceil(duration_s * sample_rate))
 
-    # Merge chronological physical events: (sample_idx, kind, payload)
     timeline: list[tuple[int, str, object]] = []
     for ev in key_events:
         s_idx = max(0, min(total_samples, int(round(ev.time_s * sample_rate))))
@@ -100,7 +133,6 @@ def _synthesize_offline_wav(
                 synth.set_sustain(pev2.engaged)
             ev_ptr += 1
 
-        # Split block at exact event sample if an event falls inside (cur, nxt)
         if ev_ptr < len(timeline) and timeline[ev_ptr][0] < nxt:
             nxt = timeline[ev_ptr][0]
 
@@ -121,7 +153,8 @@ def render_performance_mp4(
     midi_path: Path,
     out_mp4: Path,
     policy_path: Path = ROOT / "src" / "pianist_policy.py",
-    camera: str = "pip",
+    camera: str = "front_oblique",
+    pip_corner: str = "bottom_left",
     width: int = 1280,
     height: int = 720,
     max_seconds: float | None = None,
@@ -131,9 +164,14 @@ def render_performance_mp4(
         raise RuntimeError("ffmpeg binary not found; install ffmpeg to export .mp4 videos.")
 
     policy_mod, _, _, _ = load_policy_module(policy_path)
-    score, _ = load_midi_score(midi_path, prep_time_s=EVAL_CONFIG.prep_time_s, strict=True)
+    if midi_path.suffix.lower() in (".mxl", ".musicxml", ".xml"):
+        score, _ = load_musicxml_score(midi_path, prep_time_s=EVAL_CONFIG.prep_time_s, max_seconds=max_seconds)
+    else:
+        score, _ = load_midi_score(midi_path, prep_time_s=EVAL_CONFIG.prep_time_s, strict=True)
 
     model = mujoco.MjModel.from_xml_path(str(SCENE_88_PATH))
+    apply_unitree_dex5s_appearance(model)
+    hide_piano_housing(model)
     data = mujoco.MjData(model)
     stribeck = StribeckFriction(model, mode="stribeck")
     _reset_to_frozen_initial_state(model, data, EVAL_CONFIG)
@@ -175,7 +213,7 @@ def render_performance_mp4(
         [*(n.end_s for n in score.notes), *(p.time_s for p in score.pedals), 1.0]
     ) + EVAL_CONFIG.tail_time_s
     if max_seconds is not None:
-        last_end_s = min(last_end_s, max_seconds)
+        last_end_s = min(last_end_s, max_seconds + EVAL_CONFIG.prep_time_s + EVAL_CONFIG.tail_time_s)
     fps = int(round(EVAL_CONFIG.control_hz))
     substeps = max(1, int(round(EVAL_CONFIG.control_dt / float(model.opt.timestep))))
     total_ticks = int(math.ceil(last_end_s / EVAL_CONFIG.control_dt))
@@ -187,12 +225,18 @@ def render_performance_mp4(
         else:
             model.geom_rgba[key_gid[ev.key]] = BLACK_RGBA if is_b else WHITE_RGBA
 
+    active_pitches = [n.pitch for n in score.notes if n.start_s <= last_end_s]
+    front_cam_obj: mujoco.MjvCamera | None = None
+    if camera in ("front_oblique", "pip"):
+        front_cam_obj, fovy_deg = _build_front_oblique_camera(active_pitches)
+        model.vis.global_.fovy = fovy_deg
+
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     renderer_main = mujoco.Renderer(model, height=height, width=width)
     pip_w, pip_h = width // 3, height // 3
     renderer_pip = mujoco.Renderer(model, height=pip_h, width=pip_w) if camera == "pip" else None
 
-    main_cam = "overview" if camera == "pip" else camera
+    main_cam: str | mujoco.MjvCamera = front_cam_obj if front_cam_obj is not None else camera
 
     with tempfile.TemporaryDirectory() as td:
         raw_vid = Path(td) / "video_only.mp4"
@@ -210,7 +254,7 @@ def render_performance_mp4(
             "-vcodec", "libx264",
             "-pix_fmt", "yuv420p",
             "-preset", "fast",
-            "-crf", "20",
+            "-crf", "19",
             str(raw_vid),
         ]
         proc = subprocess.Popen(ff_video_cmd, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -269,9 +313,18 @@ def render_performance_mp4(
                     renderer_pip.update_scene(data, camera="top_view")
                     inset = renderer_pip.render()
                     margin = 18
-                    y0, y1 = margin, margin + pip_h
-                    x0, x1 = width - pip_w - margin, width - margin
-                    # Subtle gold/dark border around top-view PiP inset
+                    if pip_corner == "bottom_right":
+                        y0, y1 = height - pip_h - margin, height - margin
+                        x0, x1 = width - pip_w - margin, width - margin
+                    elif pip_corner == "top_left":
+                        y0, y1 = margin, margin + pip_h
+                        x0, x1 = margin, margin + pip_w
+                    elif pip_corner == "top_right":
+                        y0, y1 = margin, margin + pip_h
+                        x0, x1 = width - pip_w - margin, width - margin
+                    else:
+                        y0, y1 = height - pip_h - margin, height - margin
+                        x0, x1 = margin, margin + pip_w
                     frame[y0 - 2 : y1 + 2, x0 - 2 : x1 + 2] = (210, 170, 75)
                     frame[y0:y1, x0:x1] = inset
 
@@ -318,10 +371,16 @@ def render_performance_mp4(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--midi", type=Path, default=ROOT / "benchmarks" / "dev" / "10_jingle_bells.mid")
+    parser.add_argument("--midi", type=Path, default=ROOT / "benchmarks" / "dev" / "11_bimanual_accompaniment.mid")
     parser.add_argument("--policy", type=Path, default=ROOT / "src" / "pianist_policy.py")
     parser.add_argument("--out", type=Path, default=ROOT / "logs" / "performance.mp4")
-    parser.add_argument("--camera", type=str, default="pip", choices=("pip", "full_piano", "overview", "hand_closeup", "top_view"))
+    parser.add_argument(
+        "--camera",
+        type=str,
+        default="front_oblique",
+        choices=("front_oblique", "pip", "full_piano", "overview", "hand_closeup", "top_view"),
+    )
+    parser.add_argument("--pip-corner", type=str, default="bottom_right", choices=("bottom_left", "bottom_right", "top_left", "top_right"))
     parser.add_argument("--max-seconds", type=float, default=None)
     args = parser.parse_args()
 
@@ -330,6 +389,7 @@ def main() -> None:
         out_mp4=args.out,
         policy_path=args.policy,
         camera=args.camera,
+        pip_corner=args.pip_corner,
         max_seconds=args.max_seconds,
     )
 

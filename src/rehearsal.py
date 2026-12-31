@@ -373,7 +373,7 @@ def rehearse_and_refine_plan(
     step_fn: Callable[[Any, float, Observation], Targets],
     rebuild_schedule_fn: Callable[[Any], None],
     score: Score,
-    max_rounds: int = 3,
+    max_rounds: int = 5,
     budget_sim_steps: int = EVAL_CONFIG.max_rehearsal_sim_steps,
 ) -> dict[str, Any]:
     """Run bounded nominal-model rehearsal (up to `max_rounds`) with monotonic rollback."""
@@ -427,7 +427,7 @@ def rehearse_and_refine_plan(
                 _, sa_kx, _ = KEY_INFO[sa.key_name]
                 # Shift pad/yaw away from bad_kx (+yaw moves tip toward -X on both hands!)
                 dir_away = 1.0 if sa_kx > bad_kx else -1.0  # want +X shift if sa_kx > bad_kx -> -yaw!
-                sa.yaw_trim_rad = float(np.clip(sa.yaw_trim_rad - dir_away * 0.050, -0.18, 0.18))
+                sa.yaw_trim_rad = float(np.clip(sa.yaw_trim_rad - dir_away * 0.040, -0.10, 0.10))
                 sa.dx_trim_m = float(np.clip(sa.dx_trim_m + dir_away * 0.0018, -0.0045, 0.0045))
                 sa.dz_trim_m = float(np.clip(sa.dz_trim_m + 0.0018, -0.004, 0.006))
                 round_edits.append(f"R4({sa.key_name}!={fev.key})")
@@ -456,9 +456,10 @@ def rehearse_and_refine_plan(
             same_hand = [x for x in cand_actions if x.hand == a.hand and x.target_start_s < a.target_start_s - 0.015]
             if same_hand:
                 prev_h = same_hand[-1]
-                if abs(a.wrist_xyz[0] - prev_h.wrist_xyz[0]) > 0.120:
-                    prev_h.early_release_trim_s = min(0.090, prev_h.early_release_trim_s + 0.030)
-                    a.onset_trim_s = max(-0.075, a.onset_trim_s - 0.020)
+                if abs(a.wrist_xyz[0] - prev_h.wrist_xyz[0]) > 0.105:
+                    prev_h.early_release_trim_s = min(0.110, prev_h.early_release_trim_s + 0.038)
+                    prev_h.attack_ramp_s = max(0.026, prev_h.attack_ramp_s * 0.85)
+                    a.onset_trim_s = max(-0.080, a.onset_trim_s - 0.024)
                     round_edits.append(f"R7(id={mid_id},{a.key_name})")
 
             peak_q = best_res.peak_key_angle.get(mid_id, 0.0)
@@ -498,13 +499,23 @@ def rehearse_and_refine_plan(
                 act_v = best_res.matched_vel[a.note_id]
                 v_err = act_v - a.target_velocity
                 if abs(v_err) > 16:
-                    # Too loud (v_err > 0) -> lengthen attack_ramp_s & soften press_scale slightly
+                    # Cap attack_ramp_s relative to local same-hand IOI so fast passages never
+                    # bloat attack duration past the available wrist-travel window.
+                    same_hand_after = [
+                        x.target_start_s - a.target_start_s
+                        for x in cand_actions
+                        if x.hand == a.hand and x.target_start_s > a.target_start_s + 0.020
+                    ]
+                    ioi_next = min(same_hand_after) if same_hand_after else 0.50
+                    max_ramp_s = max(0.042, min(0.098, 0.48 * ioi_next))
+                    min_press_scale = 1.02 if a.is_black else 0.98
+                    # Too loud (v_err > 0) -> lengthen attack_ramp_s (bounded by IOI) & soften press_scale gently
                     # Too soft (v_err < 0) -> shorten attack_ramp_s & deepen press_scale slightly
                     if v_err > 0:
-                        ratio = min(1.30, 1.0 + (v_err / 180.0))
+                        ratio = min(1.25, 1.0 + (v_err / 200.0))
                         old_ramp = a.attack_ramp_s
-                        a.attack_ramp_s = min(0.165, a.attack_ramp_s * ratio)
-                        a.press_scale = max(0.68, a.press_scale - 0.035 * (v_err / 40.0))
+                        a.attack_ramp_s = min(max_ramp_s, max(old_ramp, a.attack_ramp_s * ratio))
+                        a.press_scale = max(min_press_scale, a.press_scale - 0.030 * (v_err / 40.0))
                         # Lengthening ramp delays threshold crossing slightly -> pre-advance onset_trim_s
                         a.onset_trim_s -= 0.48 * (a.attack_ramp_s - old_ramp)
                     else:

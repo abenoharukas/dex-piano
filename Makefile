@@ -1,4 +1,4 @@
-.PHONY: help setup build calibrate eval eval-perturb eval-blind ablation render play demo test clean-logs
+.PHONY: help setup build calibrate eval eval-perturb eval-blind ablation render play demo baoding baoding-fast eval-baoding render-baoding test clean-logs
 
 UV ?= UV_CACHE_DIR=.uv-cache uv
 POLICY ?= src/pianist_policy.py
@@ -44,12 +44,24 @@ play: ## Open live 3D bimanual viewer with audio (default showcase playlist, or 
 demo: ## Run Stage 1A single-finger C4 contact demo in 3D viewer
 	$(UV) run python view_demo.py
 
+baoding-fast: ## Two laps with independent diameter sliders
+	$(UV) run python view_baoding.py --fast $(BAODING_ARGS)
+
+baoding: baoding-fast ## Open the interactive Dex5-S Baoding viewer
+
+eval-baoding: ## Run nominal + perturbation benchmark for Dex5-S Baoding balls
+	$(UV) run python scripts/eval_baoding.py
+
+render-baoding: ## Export offline 1280x720 50fps palm top-down + oblique PiP .mp4
+	$(UV) run python scripts/render_baoding_video.py
+
 test: ## Run all headless physics, judge, calibration, IK/DP/pedal/rehearsal regression tests
 	$(UV) run python tests/test_stage1a.py
 	$(UV) run python tests/test_jingle_bells.py
 	$(UV) run python tests/test_eval_judge.py
 	$(UV) run python tests/test_stage0_stage1.py
 	$(UV) run python tests/test_stages2_to_6.py
+	$(UV) run python tests/test_baoding.py
 
 clean-logs: ## Remove generated simulation logs
 	rm -rf logs/

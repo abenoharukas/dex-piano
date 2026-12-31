@@ -139,3 +139,13 @@
 - [x] **任意曲目一键 3D 带声音观赏**：`view_piano.py` 与 `Makefile`（`make play`、`make play MIDI=...`、`make render`、`make eval`、`make eval-blind`、`make ablation`）。
 
 ---
+
+## 独立小实验：单手盘双球（健身球 / 保定球，✅ 已完成）
+
+在 MuJoCo 里让 Dex5-S 右手掌心朝上，像盘两颗木质健身球一样，让两球沿掌心绕共同中心连续换位。允许两球相碰。沿用纯启发式方法，不用神经网络，独立于钢琴盲测。
+
+- [x] **搭场景，先测能否托稳**。固定腕部（`0` 腕自由度、`nu == 22`、`neq == 0`），按掌宽选几档球径（实测 `26 / 27 / 28 / 29 / 31 / 33 mm`，标称 `D = 27.0 mm`、`2D/掌宽 = 75.5%`、单球质量 `8.04 g`），记录木球的质量、摩擦系数与初始位置（[scene/build_baoding_scene.py](scene/build_baoding_scene.py) → [scene/dex5s_baoding.xml](scene/dex5s_baoding.xml)）。两球均为 6-DoF 自由刚体，初始化后只写 22 个手指位置执行器，禁止粘连、隐藏挡板、外力辅助或直接改球的位置。零初始穿透（`init_pen = 0.00 mm`, `ncon = 0`）碗状手型稳稳托住两球 5 秒（`hold_5s_pass = True`, `pen = 0.22 mm`, `warn = 0`）。
+- [x] **先完成半圈换位**。通过 [src/baoding_policy.py](src/baoding_policy.py) 纯启发式五指行波 + 掌缘防掉球闭环保护，在 `D = 27.0 mm`、`CCW` 方向下干净完成 `180°` 换位（`swap_once_pass = True`，首次换位时间 `21.74 s`，`dropped = False`, `warn = 0`）。
+- [x] **用反馈把半圈接成连续绕圈（`>= 3` 圈 / `>= 1080°`）**。升级为基于掌面两球观测坐标的双阶段闭环接力状态机（`SWAP` 行波拨转 + `RECENTER` 静摩擦前馈归位，参数固化于 [logs/baoding/best_params.json](logs/baoding/best_params.json) 与 `BaodingParams` 默认值）：125 s 标称评测连续完成 **`+1214.6°`（`3` 整圈、`6` 次换位，`three_laps_pass = True`，各圈完成时刻 `39.5 s / 83.8 s / 111.4 s`，平均 `37.14 s/圈`；延长至 240 s 持续转至 `+1750.8° / 4+ 整圈` 全程不掉球）**，最大接触穿透仅 `1.76 mm`，求解器告警 `0`。
+- [x] **独立计圈**。实现 [src/baoding_physics.py](src/baoding_physics.py)（`BaodingLapJudge`），将固定编号的两球球心连线投影到掌面，逐帧展开方向角并累加有符号角差。净转 `180°` 算换位，`360°` 算一圈，反向运动抵扣；投影过短（`< 1.35 * R`）时暂停计数并重置角度基准，已由 [tests/test_baoding.py](tests/test_baoding.py) 单元测试验证排除原地自转、来回摆动、上下叠球与外力作弊误计。
+- [x] **分级验收、扰动测试与实时/录像回放**。实现 [scripts/eval_baoding.py](scripts/eval_baoding.py)、实时 3D 观赏窗口 [view_baoding.py](view_baoding.py)（`make baoding`）与 1280×720 50fps 掌心俯视+斜视画中画录像导出 [scripts/render_baoding_video.py](scripts/render_baoding_video.py)（已导出 [logs/baoding/baoding_topdown.mp4](logs/baoding/baoding_topdown.mp4)）。标称 + 7 组固定策略扰动（球径 `-1/+1/+2 mm`、低/高摩擦、初位 `X/Y ±1.5 mm`）共 9 组试验达成 **`9/9` 零掉球、`9/9` 零求解器告警**；标称达成 `three_laps_pass = True (+1214.6°)`，7 组扰动中 **`4/7`（`dia_minus_1mm +314.5°`、`dia_plus_1mm +675.5°`、`fric_high +520.2°`、`pos_shift_x +441.0°`）零调参完成半圈至近两圈连续换位**（完整数据与各用例停滞原因见 [logs/baoding/eval_report.json](logs/baoding/eval_report.json)）。

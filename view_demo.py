@@ -66,10 +66,12 @@ from press_demo import (  # noqa: E402
     _set_initial_pose,
     policy_target,
 )
+from visual_style import apply_unitree_dex5s_appearance  # noqa: E402
 
 
 def main():
     model = mujoco.MjModel.from_xml_path(str(SCENE_PATH))
+    apply_unitree_dex5s_appearance(model)
     data = mujoco.MjData(model)
     _set_initial_pose(model, data)
 

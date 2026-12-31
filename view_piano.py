@@ -80,6 +80,7 @@ from protocol import (  # noqa: E402
     Observation,
     Targets,
 )
+from visual_style import apply_unitree_dex5s_appearance, hide_piano_housing  # noqa: E402
 
 WHITE_RGBA = (0.96, 0.95, 0.92, 1.0)
 BLACK_RGBA = (0.11, 0.11, 0.13, 1.0)
@@ -114,6 +115,8 @@ def main() -> None:
         print(f"  Ready: {mp.stem} ({len(sc.notes)} notes, {dur:.1f}s)", flush=True)
 
     model = mujoco.MjModel.from_xml_path(str(SCENE_88_PATH))
+    apply_unitree_dex5s_appearance(model)
+    hide_piano_housing(model)
     data = mujoco.MjData(model)
     stribeck = StribeckFriction(model, mode="stribeck")
 
@@ -153,10 +156,10 @@ def main() -> None:
         with mujoco.viewer.launch_passive(model, data) as viewer:
             viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = True
             viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-            viewer.cam.lookat[:] = [-0.04, 0.05, 0.04]
-            viewer.cam.distance = 0.88
-            viewer.cam.azimuth = 104.0
-            viewer.cam.elevation = -28.0
+            viewer.cam.lookat[:] = [-0.08, 0.068, 0.021]
+            viewer.cam.distance = 0.72
+            viewer.cam.azimuth = -123.0
+            viewer.cam.elevation = -48.5
 
             idx_piece = 0
             while viewer.is_running():
