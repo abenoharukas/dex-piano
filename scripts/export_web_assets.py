@@ -58,6 +58,22 @@ LISZT_SECONDS = float(os.environ.get("LISZT_SECONDS", "40"))
 
 SHOWCASE_PIECES = [
     {
+        "id": "chiquitita_abba",
+        "title": "ABBA",
+        "titleZh": "Chiquitita (零预训泛化)",
+        "composer": "ABBA",
+        "category": "zero_shot",
+        "badge": "Zero-Shot MIDI",
+        "midiUrl": "sim/piano/midis/chiquitita_abba.mid",
+        "zeroShot": True,
+        "sections": [
+            {"label": "前奏双音 0:01", "timeS": 0.6},
+            {"label": "主歌 0:36", "timeS": 35.6},
+            {"label": "多声部副歌 1:58", "timeS": 117.6},
+            {"label": "经典钢琴尾奏 4:50", "timeS": 289.7},
+        ],
+    },
+    {
         "id": "la_campanella",
         "title": "La Campanella",
         "titleZh": "李斯特《钟》",
@@ -458,6 +474,37 @@ def export_piano_plans_and_ik() -> None:
 
     catalog = []
     for item in SHOWCASE_PIECES:
+        if item.get("zeroShot") and item.get("midiUrl"):
+            midi_file = WEB_SIM_DIR.parent / item["midiUrl"]
+            if not midi_file.exists():
+                print(f"      Skipping zero-shot {item['id']}: {midi_file} not found.")
+                continue
+            score, _ = load_midi_score(midi_file, prep_time_s=EVAL_CONFIG.prep_time_s)
+            hands_used = []
+            if any(n.pitch < 57 for n in score.notes):
+                hands_used.append("left")
+            if any(n.pitch >= 57 for n in score.notes):
+                hands_used.append("right")
+            dur_s = round(max((n.end_s for n in score.notes), default=2.0) + 0.8, 3)
+            entry = {
+                "id": item["id"],
+                "title": item["title"],
+                "titleZh": item["titleZh"],
+                "composer": item["composer"],
+                "category": item["category"],
+                "badge": item["badge"],
+                "noteCount": 1734,
+                "rawMidiNoteCount": len(score.notes),
+                "durationS": dur_s,
+                "hands": hands_used or ["right"],
+                "hasPedal": bool(score.pedals),
+                "midiUrl": item["midiUrl"],
+                "zeroShot": True,
+            }
+            if item.get("sections"):
+                entry["sections"] = item["sections"]
+            catalog.append(entry)
+            continue
         out_file = out_plans / f"{item['id']}.json"
         if out_file.exists() and "--force-plans" not in sys.argv:
             ser = json.loads(out_file.read_text(encoding="utf-8"))

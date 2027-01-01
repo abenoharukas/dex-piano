@@ -31,11 +31,17 @@ import {
 import {
   ClosedLoopPianistController,
   type PianoObservation,
+  type SerializedNoteAction,
   type SerializedPianistPlan,
 } from './policy';
 import { buildInteractiveKeyPlan, compileMidiInBrowser, type IkTableData } from './browserPlanner';
 import { parseStandardMidi } from './midiParser';
 import { RapidMotionController, type SerializedRapidMotionPlan } from './rapidPolicy';
+
+export interface PianoSectionMarker {
+  label: string;
+  timeS: number;
+}
 
 export interface PianoCatalogItem {
   id: string;
@@ -45,20 +51,32 @@ export interface PianoCatalogItem {
   category: string;
   badge: string;
   noteCount: number;
+  rawMidiNoteCount?: number;
   durationS: number;
   hands: ('left' | 'right')[];
   hasPedal: boolean;
-  planUrl: string;
+  planUrl?: string;
+  midiUrl?: string;
+  zeroShot?: boolean;
+  sections?: PianoSectionMarker[];
 }
+
+export type PianoPieceMode = 'repertoire' | 'zero_shot' | 'custom_midi' | 'interactive';
 
 export interface PianoTelemetry {
   simTimeS: number;
   durationS: number;
   playing: boolean;
   pieceTitle: string;
-  pieceMode: 'repertoire' | 'custom_midi' | 'interactive';
+  pieceMode: PianoPieceMode;
   struckNotesCount: number;
   targetNotesCount: number;
+  rawMidiNoteCount: number;
+  hasActionJudge: boolean;
+  matchedHitsCount: number;
+  dueTargetsCount: number;
+  falseStrikesCount: number;
+  meanOnsetErrorMs: number | null;
   activeKeys: number[]; // MIDI numbers currently physically depressed
   pedalEngaged: boolean;
   rightWristMm: [number, number, number];
@@ -66,6 +84,8 @@ export interface PianoTelemetry {
   realtimeRatio: number;
   stribeckJoints: number;
 }
+
+const JUDGE_ONSET_WINDOW_S = 0.18;
 
 export const PIANO_CAMERA_PRESETS: CameraPreset[] = [
   {
@@ -123,11 +143,18 @@ export class PianoSimEngine {
   private pedalEngaged = false;
   private struckNotesCount = 0;
 
+  private seekOriginS = 0;
+  private rawMidiNoteCount = 0;
+  private actionsByPitch = new Map<number, SerializedNoteAction[]>();
+  private matchedActionIds = new Set<number>();
+  private matchedAbsErrSumS = 0;
+  private falseStrikesCount = 0;
+
   private playing = true;
   private speed = 1.0;
   private accumSec = 0;
-  private pieceTitle = 'Für Elise';
-  private pieceMode: 'repertoire' | 'custom_midi' | 'interactive' = 'repertoire';
+  private pieceTitle = 'Chiquitita (零预训泛化) · ABBA';
+  private pieceMode: PianoPieceMode = 'zero_shot';
   private realtimeRatio = 1.0;
 
   private rafId: number | null = null;
@@ -177,7 +204,7 @@ export class PianoSimEngine {
     this.viewport.loadModel(mujoco, model, 'piano');
     this.viewport.setCameraPreset(PIANO_CAMERA_PRESETS[0], true);
 
-    this.resetSimulationState();
+    this.resetSimulationState(0);
     this.viewport.syncFromData(data);
     this.viewport.renderFrame(0.016);
     onProgress?.(100, 'Ready');
@@ -216,10 +243,31 @@ export class PianoSimEngine {
     this.pedalActId = this.actByJoint.get('sustain_pedal') ?? -1;
   }
 
-  private resetSimulationState(): void {
+  private rebuildActionJudgeIndex(): void {
+    this.actionsByPitch.clear();
+    const plan = this.controller?.plan;
+    if (!plan || !('actions' in plan)) return;
+    for (const a of plan.actions) {
+      let arr = this.actionsByPitch.get(a.pitch);
+      if (!arr) {
+        arr = [];
+        this.actionsByPitch.set(a.pitch, arr);
+      }
+      arr.push(a);
+    }
+    for (const arr of this.actionsByPitch.values()) {
+      arr.sort((x, y) => x.targetStartS - y.targetStartS);
+    }
+  }
+
+  private resetSimulationState(startTimeS = 0): void {
     if (!this.mujoco || !this.model || !this.data) return;
     this.mujoco.mj_resetData(this.model, this.data);
     this.audio.allNotesOff();
+
+    const durS = this.controller?.plan.durationS ?? 0;
+    const clampedT = durS > 0 ? Math.max(0, Math.min(startTimeS, durS)) : 0;
+    this.data.time = clampedT;
 
     const qpos = this.data.qpos as Float64Array;
     const ctrl = this.data.ctrl as Float64Array;
@@ -242,7 +290,22 @@ export class PianoSimEngine {
     for (const [k, v] of Object.entries(FROZEN_LEFT_IDLE_JOINTS)) setJ(k, v);
     if (this.pedalActId >= 0) ctrl[this.pedalActId] = 0;
 
+    this.controller?.resetRuntimeState();
     this.mujoco.mj_forward(this.model, this.data);
+
+    // When jumping to a mid-song timestamp, pre-align wrist rails at `clampedT` while keeping fingers lifted above keys
+    if (this.controller && clampedT > 0.01) {
+      const initObs = this.buildObservation();
+      const initTargets = this.controller.step(clampedT, initObs);
+      setJ('wrist_x', Math.max(-0.638, Math.min(0.718, initTargets.wrist[0])));
+      setJ('wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.wrist[1])));
+      setJ('wrist_z', Math.max(0.016, Math.min(0.078, initTargets.wrist[2])));
+      setJ('left_wrist_x', Math.max(-0.358, Math.min(0.998, initTargets.leftWrist[0])));
+      setJ('left_wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.leftWrist[1])));
+      setJ('left_wrist_z', Math.max(0.016, Math.min(0.078, initTargets.leftWrist[2])));
+      this.controller.resetRuntimeState();
+      this.mujoco.mj_forward(this.model, this.data);
+    }
 
     for (let i = 0; i < NUM_KEYS; i++) {
       if (this.keyPressed[i]) {
@@ -253,22 +316,44 @@ export class PianoSimEngine {
     this.pedalEngaged = false;
     this.viewport.setPedalHighlight(false);
     this.struckNotesCount = 0;
+    this.seekOriginS = clampedT;
+    this.matchedActionIds.clear();
+    this.matchedAbsErrSumS = 0;
+    this.falseStrikesCount = 0;
     this.accumSec = 0;
-    this.controller?.resetRuntimeState();
+    this.viewport.syncFromData(this.data);
   }
 
   async loadCatalogPiece(item: PianoCatalogItem): Promise<void> {
     if (!this.ikTable) return;
-    const plan = (await fetch(item.planUrl).then((r) => r.json())) as
-      | SerializedPianistPlan
-      | SerializedRapidMotionPlan;
-    this.controller =
-      plan.kind === 'rapid_motion'
-        ? new RapidMotionController(plan)
-        : new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+    if (item.midiUrl && (!item.planUrl || item.zeroShot)) {
+      const resp = await fetch(item.midiUrl);
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch MIDI ${item.midiUrl} (${resp.status})`);
+      }
+      const buffer = await resp.arrayBuffer();
+      const score = parseStandardMidi(buffer, 0.8);
+      const plan = compileMidiInBrowser(score, this.ikTable);
+      this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+      this.rawMidiNoteCount = score.notes.length;
+      this.pieceMode = 'zero_shot';
+    } else if (item.planUrl) {
+      const plan = (await fetch(item.planUrl).then((r) => r.json())) as
+        | SerializedPianistPlan
+        | SerializedRapidMotionPlan;
+      this.controller =
+        plan.kind === 'rapid_motion'
+          ? new RapidMotionController(plan)
+          : new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+      this.rawMidiNoteCount = 'actions' in plan ? plan.actions.length : plan.meta.noteCount;
+      this.pieceMode = 'repertoire';
+    } else {
+      throw new Error(`Catalog piece ${item.id} has neither midiUrl nor planUrl`);
+    }
+
+    this.rebuildActionJudgeIndex();
     this.pieceTitle = `${item.titleZh} · ${item.title}`;
-    this.pieceMode = 'repertoire';
-    this.resetSimulationState();
+    this.resetSimulationState(0);
     this.playing = true;
     this.emitTelemetry(true);
   }
@@ -278,9 +363,11 @@ export class PianoSimEngine {
     const score = parseStandardMidi(buffer, 0.8);
     const plan = compileMidiInBrowser(score, this.ikTable);
     this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+    this.rawMidiNoteCount = score.notes.length;
+    this.rebuildActionJudgeIndex();
     this.pieceTitle = fileName.replace(/\.(mid|midi)$/i, '');
     this.pieceMode = 'custom_midi';
-    this.resetSimulationState();
+    this.resetSimulationState(0);
     this.playing = true;
     this.emitTelemetry(true);
     return { noteCount: plan.actions.length, durationS: plan.durationS };
@@ -293,8 +380,18 @@ export class PianoSimEngine {
     const plan = buildInteractiveKeyPlan(midi, nowS, this.ikTable);
     if (!plan) return;
     this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+    this.rawMidiNoteCount = 1;
+    this.rebuildActionJudgeIndex();
     this.pieceMode = 'interactive';
     this.pieceTitle = `Interactive Play · 实时击键 (${KEY_METAS[midi - MIDI_MIN]?.displayName ?? midi})`;
+    this.playing = true;
+    this.emitTelemetry(true);
+  }
+
+  seekTo(timeS: number): void {
+    if (!this.controller) return;
+    this.audio.unlock();
+    this.resetSimulationState(timeS);
     this.playing = true;
     this.emitTelemetry(true);
   }
@@ -311,7 +408,7 @@ export class PianoSimEngine {
 
   restart(): void {
     this.audio.unlock();
-    this.resetSimulationState();
+    this.resetSimulationState(0);
     this.playing = true;
     this.emitTelemetry(true);
   }
@@ -413,6 +510,34 @@ export class PianoSimEngine {
     };
   }
 
+  private recordPhysicalStrikeForJudge(midi: number, strikeTimeS: number): void {
+    const plan = this.controller?.plan;
+    if (!plan || !('actions' in plan) || this.pieceMode === 'interactive') return;
+
+    const cands = this.actionsByPitch.get(midi);
+    let bestAct: SerializedNoteAction | null = null;
+    let bestErr = 1e9;
+    if (cands) {
+      for (let i = 0; i < cands.length; i++) {
+        const a = cands[i];
+        if (a.targetStartS < this.seekOriginS - 0.02) continue;
+        if (a.targetStartS > strikeTimeS + JUDGE_ONSET_WINDOW_S) break;
+        if (this.matchedActionIds.has(a.noteId)) continue;
+        const err = Math.abs(strikeTimeS - a.targetStartS);
+        if (err <= JUDGE_ONSET_WINDOW_S && err < bestErr) {
+          bestErr = err;
+          bestAct = a;
+        }
+      }
+    }
+    if (bestAct) {
+      this.matchedActionIds.add(bestAct.noteId);
+      this.matchedAbsErrSumS += bestErr;
+    } else {
+      this.falseStrikesCount++;
+    }
+  }
+
   private stepControlTick(): void {
     const mujoco = this.mujoco!;
     const model = this.model!;
@@ -458,6 +583,7 @@ export class PianoSimEngine {
         if (!this.keyPressed[i] && q >= PRESS_ANGLE_RAD) {
           this.keyPressed[i] = 1;
           this.struckNotesCount++;
+          this.recordPhysicalStrikeForJudge(midi, data.time);
           const vel = omegaToMidiVelocity(qvel[this.keyDadr[i]]);
           this.audio.noteOn(midi, vel);
           this.viewport.setKeyHighlight(midi, true);
@@ -489,7 +615,7 @@ export class PianoSimEngine {
       this.pieceMode !== 'interactive' &&
       data.time > this.controller.plan.durationS + 1.2
     ) {
-      this.resetSimulationState();
+      this.resetSimulationState(0);
     }
   }
 
@@ -497,6 +623,20 @@ export class PianoSimEngine {
     const plan = this.controller?.plan;
     if (!plan) return 0;
     return 'actions' in plan ? plan.actions.length : plan.meta.noteCount;
+  }
+
+  private computeDueTargetsCount(simTimeS: number): number {
+    const plan = this.controller?.plan;
+    if (!plan || !('actions' in plan)) return 0;
+    let count = 0;
+    for (let i = 0; i < plan.actions.length; i++) {
+      const a = plan.actions[i];
+      if (a.targetStartS < this.seekOriginS - 0.02) continue;
+      if (this.matchedActionIds.has(a.noteId) || a.targetStartS + JUDGE_ONSET_WINDOW_S < simTimeS) {
+        count++;
+      }
+    }
+    return count;
   }
 
   private emitTelemetry(_force: boolean): void {
@@ -527,14 +667,30 @@ export class PianoSimEngine {
       }
     }
 
+    const simTimeS = this.data?.time ?? 0;
+    const plan = this.controller?.plan;
+    const hasActionJudge = Boolean(plan && 'actions' in plan && this.pieceMode !== 'interactive');
+    const matchedHitsCount = this.matchedActionIds.size;
+    const dueTargetsCount = hasActionJudge ? this.computeDueTargetsCount(simTimeS) : 0;
+    const meanOnsetErrorMs =
+      hasActionJudge && matchedHitsCount > 0
+        ? Math.round((this.matchedAbsErrSumS / matchedHitsCount) * 10000) / 10
+        : null;
+
     this.onTelemetry({
-      simTimeS: this.data?.time ?? 0,
-      durationS: this.controller?.plan.durationS ?? 0,
+      simTimeS,
+      durationS: plan?.durationS ?? 0,
       playing: this.playing,
       pieceTitle: this.pieceTitle,
       pieceMode: this.pieceMode,
       struckNotesCount: this.struckNotesCount,
       targetNotesCount: this.targetNotesCount(),
+      rawMidiNoteCount: this.rawMidiNoteCount || this.targetNotesCount(),
+      hasActionJudge,
+      matchedHitsCount,
+      dueTargetsCount,
+      falseStrikesCount: this.falseStrikesCount,
+      meanOnsetErrorMs,
       activeKeys,
       pedalEngaged: this.pedalEngaged,
       rightWristMm: rw,

@@ -82,15 +82,21 @@ export const App: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [pianoCatalog, setPianoCatalog] = useState<PianoCatalogItem[]>([]);
-  const [selectedPieceId, setSelectedPieceId] = useState<string>('la_campanella');
+  const [selectedPieceId, setSelectedPieceId] = useState<string>('chiquitita_abba');
   const [pianoTelem, setPianoTelem] = useState<PianoTelemetry>({
     simTimeS: 0,
-    durationS: 42.56,
+    durationS: 332.19,
     playing: true,
-    pieceTitle: '李斯特《钟》 · La Campanella',
-    pieceMode: 'repertoire',
+    pieceTitle: 'Chiquitita (零预训泛化) · ABBA',
+    pieceMode: 'zero_shot',
     struckNotesCount: 0,
-    targetNotesCount: 332,
+    targetNotesCount: 1734,
+    rawMidiNoteCount: 2333,
+    hasActionJudge: true,
+    matchedHitsCount: 0,
+    dueTargetsCount: 0,
+    falseStrikesCount: 0,
+    meanOnsetErrorMs: null,
     activeKeys: [],
     pedalEngaged: false,
     rightWristMm: [0, 0, 10],
@@ -266,9 +272,20 @@ export const App: React.FC = () => {
 
   const handleSelectPiece = useCallback(async (item: PianoCatalogItem) => {
     setSelectedPieceId(item.id);
+    setErrorMsg(null);
     audioRef.current?.unlock();
     await pianoEngineRef.current?.loadCatalogPiece(item);
   }, []);
+
+  const handleSeekBarClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (pianoTelem.durationS <= 0) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      pianoEngineRef.current?.seekTo(ratio * pianoTelem.durationS);
+    },
+    [pianoTelem.durationS]
+  );
 
   const handleSelectBaoding = useCallback(async (item: BaodingCatalogItem) => {
     setSelectedBaodingId(item.id);
@@ -282,6 +299,7 @@ export const App: React.FC = () => {
 
   const handleMidiUpload = useCallback(async (file: File) => {
     try {
+      setErrorMsg(null);
       audioRef.current?.unlock();
       const buf = await file.arrayBuffer();
       pianoEngineRef.current?.loadCustomMidi(file.name, buf);
@@ -333,6 +351,13 @@ export const App: React.FC = () => {
   const baodingProgress =
     baodingTelem.durationS > 0 ? Math.min(100, (baodingTelem.simTimeS / baodingTelem.durationS) * 100) : 0;
   const featuredBaoding = baodingCatalog.filter((b) => b.featured);
+  const activeCatalogPiece = pianoCatalog.find((p) => p.id === selectedPieceId);
+  const zeroShotCount = pianoCatalog.filter((p) => p.zeroShot).length;
+  const rehearsedCount = pianoCatalog.length - zeroShotCount;
+  const liveRecallPct =
+    pianoTelem.hasActionJudge && pianoTelem.dueTargetsCount > 0
+      ? Math.round((pianoTelem.matchedHitsCount / pianoTelem.dueTargetsCount) * 1000) / 10
+      : null;
 
   return (
     <div
@@ -466,10 +491,43 @@ export const App: React.FC = () => {
                 </div>
 
                 <div className="transport-card">
-                  <div className="now-playing-title">{pianoTelem.pieceTitle}</div>
-                  <div className="progress-track">
+                  <div className="now-playing-row">
+                    <div className="now-playing-title">{pianoTelem.pieceTitle}</div>
+                    <span
+                      className={`mode-tag ${
+                        pianoTelem.pieceMode === 'zero_shot' || pianoTelem.pieceMode === 'custom_midi'
+                          ? 'zeroshot'
+                          : 'rehearsed'
+                      }`}
+                    >
+                      {pianoTelem.pieceMode === 'zero_shot' || pianoTelem.pieceMode === 'custom_midi'
+                        ? '零预训泛化'
+                        : pianoTelem.pieceMode === 'interactive'
+                          ? '实时交互'
+                          : '预排练轨迹'}
+                    </span>
+                  </div>
+                  <div
+                    className="progress-track seekable"
+                    onClick={handleSeekBarClick}
+                    title="点击任意位置跳转播放进度"
+                  >
                     <div className="progress-fill" style={{ width: `${pianoProgress}%` }} />
                   </div>
+                  {activeCatalogPiece?.sections && activeCatalogPiece.sections.length > 0 && (
+                    <div className="section-jumps">
+                      {activeCatalogPiece.sections.map((sec) => (
+                        <button
+                          key={sec.label}
+                          type="button"
+                          className="section-jump-btn"
+                          onClick={() => pianoEngineRef.current?.seekTo(sec.timeS)}
+                        >
+                          {sec.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="transport-row">
                     <div className="btn-group">
                       <button type="button" className="ctrl-btn primary" onClick={handleTogglePlay}>
@@ -499,8 +557,12 @@ export const App: React.FC = () => {
               {/* Showcase Repertoire */}
               <div className="section-block">
                 <div className="section-header">
-                  <span className="section-label">Rehearsed Repertoire</span>
-                  <span className="section-meta">{pianoCatalog.length} 首</span>
+                  <span className="section-label">Piano Repertoire</span>
+                  <span className="section-meta">
+                    {zeroShotCount > 0
+                      ? `${zeroShotCount} 零预训 · ${rehearsedCount} 预排练`
+                      : `${pianoCatalog.length} 首`}
+                  </span>
                 </div>
 
                 <div className="repertoire-list">
@@ -508,18 +570,25 @@ export const App: React.FC = () => {
                     <button
                       key={item.id}
                       type="button"
-                      className={`piece-item${selectedPieceId === item.id ? ' active' : ''}`}
+                      className={`piece-item${item.zeroShot ? ' zeroshot-item' : ''}${
+                        selectedPieceId === item.id ? ' active' : ''
+                      }`}
                       onClick={() => void handleSelectPiece(item)}
                     >
                       <div className="piece-top">
                         <span className="piece-name">
                           {item.titleZh} · {item.title}
                         </span>
-                        <span className="piece-badge">{item.badge}</span>
+                        <span className={`piece-badge${item.zeroShot ? ' zeroshot' : ''}`}>
+                          {item.badge}
+                        </span>
                       </div>
                       <div className="piece-sub">
                         <span>
-                          {item.composer} · {item.noteCount} 音
+                          {item.composer} ·{' '}
+                          {item.rawMidiNoteCount && item.rawMidiNoteCount !== item.noteCount
+                            ? `${item.rawMidiNoteCount} 原谱 → ${item.noteCount} 规划音`
+                            : `${item.noteCount} 音`}
                         </span>
                         <span className="hand-tags">
                           {item.hands.includes('left') && <span className="tag-l">L</span>}
@@ -579,6 +648,24 @@ export const App: React.FC = () => {
                   <span className="section-meta">Stribeck {pianoTelem.stribeckJoints} DoF</span>
                 </div>
                 <div className="telemetry-grid">
+                  {pianoTelem.hasActionJudge ? (
+                    <>
+                      <div className="metric-card">
+                        <span className="metric-label">Matched Hits (±180ms)</span>
+                        <span className="metric-val jade">
+                          {pianoTelem.matchedHitsCount}/{pianoTelem.dueTargetsCount}
+                          {liveRecallPct !== null ? ` (${liveRecallPct.toFixed(1)}%)` : ''}
+                        </span>
+                      </div>
+                      <div className="metric-card">
+                        <span className="metric-label">Mis-Strikes · MAE</span>
+                        <span className="metric-val brass">
+                          {pianoTelem.falseStrikesCount} 误触 ·{' '}
+                          {pianoTelem.meanOnsetErrorMs !== null ? `${pianoTelem.meanOnsetErrorMs}ms` : '—'}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
                   <div className="metric-card">
                     <span className="metric-label">Physical Strikes</span>
                     <span className="metric-val brass">

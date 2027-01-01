@@ -1,5 +1,29 @@
 [
   {
+    "id": "chiquitita_abba",
+    "title": "ABBA",
+    "titleZh": "Chiquitita (\u96f6\u9884\u8bad\u6cdb\u5316)",
+    "composer": "ABBA",
+    "category": "zero_shot",
+    "badge": "Zero-Shot MIDI",
+    "noteCount": 1734,
+    "rawMidiNoteCount": 2333,
+    "durationS": 332.19,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": false,
+    "midiUrl": "sim/piano/midis/chiquitita_abba.mid",
+    "zeroShot": true,
+    "sections": [
+      { "label": "\u524d\u594f\u53cc\u97f3 0:01", "timeS": 0.6 },
+      { "label": "\u4e3b\u6b4c 0:36", "timeS": 35.6 },
+      { "label": "\u591a\u58f0\u90e8\u526f\u6b4c 1:58", "timeS": 117.6 },
+      { "label": "\u7ecf\u5178\u94a2\u7434\u5c3e\u594f 4:50", "timeS": 289.7 }
+    ]
+  },
+  {
     "id": "la_campanella",
     "title": "La Campanella",
     "titleZh": "\u674e\u65af\u7279\u300a\u949f\u300b",
