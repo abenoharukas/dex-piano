@@ -8,6 +8,12 @@ import {
   writeVfsFile,
   type MujocoModule,
 } from '../mujoco/runtime';
+import {
+  buildActuatorMetas,
+  sampleActuatorSnapshot,
+  type ActuatorMeta,
+  type ActuatorSnapshot,
+} from '../mujoco/actuatorTelemetry';
 import { StribeckFriction } from '../mujoco/stribeck';
 import type { CameraPreset, MujocoThreeViewport } from '../mujoco/threeScene';
 import type { PhysicalPianoAudio } from '../audio/pianoAudio';
@@ -87,41 +93,44 @@ export interface PianoTelemetry {
   leftWristMm: [number, number, number];
   realtimeRatio: number;
   stribeckJoints: number;
+  activeCameraId: string;
+  actuatorMetas: ActuatorMeta[];
+  actuatorSnapshot: ActuatorSnapshot | null;
 }
 
 const JUDGE_ONSET_WINDOW_S = 0.18;
 
 export const PIANO_CAMERA_PRESETS: CameraPreset[] = [
   {
-    id: 'full_piano',
-    label: 'Full Piano',
-    labelZh: '88键全景',
-    pos: [0.06, -0.92, 0.56],
-    target: [0.06, 0.06, 0.04],
+    id: 'finger_side',
+    label: 'Finger Profile',
+    labelZh: '侧向观指',
+    pos: [0.87, 0.08, 0.80],
+    target: [0.06, 0.20, 0.04],
     fov: 43,
   },
   {
-    id: 'overview',
-    label: 'Concert Angle',
-    labelZh: '演奏斜视',
-    pos: [0.34, -0.60, 0.40],
-    target: [0.02, 0.07, 0.05],
-    fov: 40,
+    id: 'hand_closeup',
+    label: 'Finger Close-Up',
+    labelZh: '指尖特写',
+    pos: [0.50, 0.08, 0.34],
+    target: [0.04, 0.14, 0.03],
+    fov: 37,
   },
   {
-    id: 'hand_closeup',
-    label: 'Hand Close-Up',
-    labelZh: '指尖特写',
-    pos: [0.14, -0.32, 0.22],
-    target: [0.02, 0.06, 0.03],
-    fov: 37,
+    id: 'overview',
+    label: 'Side-Front Overview',
+    labelZh: '前侧斜视',
+    pos: [0.58, -0.34, 0.48],
+    target: [0.05, 0.12, 0.03],
+    fov: 41,
   },
   {
     id: 'top_view',
     label: 'Top Down',
     labelZh: '正上方俯视',
-    pos: [0.06, -0.02, 1.12],
-    target: [0.06, 0.06, 0.02],
+    pos: [0.05, 0.18, 1.12],
+    target: [0.05, 0.18, 0.02],
     fov: 45,
   },
 ];
@@ -143,6 +152,7 @@ export class PianoSimEngine {
   private keyDadr = new Int32Array(NUM_KEYS);
   private pedalQadr = -1;
   private pedalActId = -1;
+  private actuatorMetas: ActuatorMeta[] = [];
 
   private keyPressed = new Uint8Array(NUM_KEYS);
   private keyQposBuf = new Float64Array(NUM_KEYS);
@@ -162,6 +172,7 @@ export class PianoSimEngine {
   private accumSec = 0;
   private pieceTitle = 'Chiquitita · ABBA';
   private pieceMode: PianoPieceMode = 'repertoire';
+  private activeCameraId = PIANO_CAMERA_PRESETS[0].id;
   private realtimeRatio = 1.0;
 
   private rafId: number | null = null;
@@ -253,6 +264,7 @@ export class PianoSimEngine {
 
     this.pedalQadr = this.jointQadr.get('sustain_pedal') ?? -1;
     this.pedalActId = this.actByJoint.get('sustain_pedal') ?? -1;
+    this.actuatorMetas = buildActuatorMetas(mujoco, model);
   }
 
   private rebuildActionJudgeIndex(): void {
@@ -462,7 +474,11 @@ export class PianoSimEngine {
 
   setCameraPreset(presetId: string): void {
     const preset = PIANO_CAMERA_PRESETS.find((p) => p.id === presetId);
-    if (preset) this.viewport.setCameraPreset(preset);
+    if (preset) {
+      this.activeCameraId = preset.id;
+      this.viewport.setCameraPreset(preset);
+      this.emitTelemetry(true);
+    }
   }
 
   startLoop(): void {
@@ -577,10 +593,10 @@ export class PianoSimEngine {
       this.matchedAbsErrSumS += bestErr;
       return;
     }
-    // If user seeked into the middle of an already-sustained chord, pressing the held key right after seek is valid continuation
-    if (this.seekOriginS > 0.01 && strikeTimeS <= this.seekOriginS + 0.16 && cands) {
+    // If user seeked into the middle of an already-sustained chord, pressing the held key as the wrist lowers after seek is valid continuation
+    if (this.seekOriginS > 0.01 && strikeTimeS <= this.seekOriginS + 0.36 && cands) {
       const held = cands.find(
-        (a) => a.startS < this.seekOriginS && (a.endS ?? a.startS) >= this.seekOriginS - 0.02
+        (a) => a.startS < this.seekOriginS && (a.endS ?? a.startS) >= Math.min(this.seekOriginS, strikeTimeS) - 0.05
       );
       if (held) return;
     }
@@ -752,6 +768,12 @@ export class PianoSimEngine {
       leftWristMm: lw,
       realtimeRatio: this.realtimeRatio,
       stribeckJoints: this.friction?.count ?? 0,
+      activeCameraId: this.activeCameraId,
+      actuatorMetas: this.actuatorMetas,
+      actuatorSnapshot:
+        this.data && this.actuatorMetas.length > 0
+          ? sampleActuatorSnapshot(this.data, this.actuatorMetas)
+          : null,
     });
   }
 

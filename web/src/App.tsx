@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   Camera,
   ChevronRight,
   Cpu,
@@ -32,6 +33,7 @@ import {
   type BaodingTelemetry,
 } from './baoding/baodingEngine';
 import { MIDI_TO_META } from './piano/constants';
+import { JointControlPanel } from './components/JointControlPanel';
 import { PianoKeyboardBar } from './components/PianoKeyboardBar';
 
 type DemoMode = 'piano' | 'baoding';
@@ -71,6 +73,7 @@ export const App: React.FC = () => {
 
   const [mode, setMode] = useState<DemoMode>('piano');
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const [jointPanelOpen, setJointPanelOpen] = useState(true);
   const [muted, setMuted] = useState(false);
   const [audioStatus, setAudioStatus] = useState<PianoAudioStatus>('loading');
   const [speed, setSpeed] = useState(1.0);
@@ -103,6 +106,9 @@ export const App: React.FC = () => {
     leftWristMm: [0, 0, 10],
     realtimeRatio: 1.0,
     stribeckJoints: 44,
+    activeCameraId: PIANO_CAMERA_PRESETS[0].id,
+    actuatorMetas: [],
+    actuatorSnapshot: null,
   });
 
   const [baodingCatalog, setBaodingCatalog] = useState<BaodingCatalogItem[]>([]);
@@ -125,6 +131,8 @@ export const App: React.FC = () => {
     transparentFingers: false,
     missedCmdCount: 0,
     realtimeRatio: 1.0,
+    actuatorMetas: [],
+    actuatorSnapshot: null,
   });
 
   // Unlock Web Audio on first user gesture
@@ -451,6 +459,16 @@ export const App: React.FC = () => {
 
           <button
             type="button"
+            className={`icon-btn${jointPanelOpen ? ' accent' : ''}`}
+            onClick={() => setJointPanelOpen((v) => !v)}
+            title={jointPanelOpen ? '收起 MuJoCo 关节与控制状态面板' : '展开 MuJoCo 关节与控制状态面板'}
+          >
+            <Activity size={15} />
+            <span>关节 / Control</span>
+          </button>
+
+          <button
+            type="button"
             className="icon-btn"
             onClick={() => setDrawerOpen((v) => !v)}
             title={drawerOpen ? '收起控制面板' : '展开控制面板'}
@@ -460,6 +478,16 @@ export const App: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Live MuJoCo Joint State & Actuator Control Monitor (Right Dock, matching Python Control Panel) */}
+      <JointControlPanel
+        mode={mode}
+        open={jointPanelOpen}
+        solo={!drawerOpen}
+        metas={mode === 'piano' ? pianoTelem.actuatorMetas : baodingTelem.actuatorMetas}
+        snapshot={mode === 'piano' ? pianoTelem.actuatorSnapshot : baodingTelem.actuatorSnapshot}
+        onClose={() => setJointPanelOpen(false)}
+      />
 
       {/* Right Floating Precision Inspector */}
       <aside className={`inspector${mode === 'baoding' ? ' baoding-height' : ''}${drawerOpen ? '' : ' collapsed'}`}>
@@ -632,7 +660,7 @@ export const App: React.FC = () => {
                     <button
                       key={p.id}
                       type="button"
-                      className="preset-btn"
+                      className={`preset-btn${pianoTelem.activeCameraId === p.id ? ' active' : ''}`}
                       onClick={() => pianoEngineRef.current?.setCameraPreset(p.id)}
                     >
                       {p.labelZh}

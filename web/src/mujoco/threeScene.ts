@@ -157,13 +157,13 @@ export class MujocoThreeViewport {
 
     // Keep MuJoCo Z-up coordinate convention natively!
     this.camera = new THREE.PerspectiveCamera(
-      42,
+      43,
       (container.clientWidth || 1280) / Math.max(1, container.clientHeight || 720),
       0.01,
       40
     );
     this.camera.up.set(0, 0, 1);
-    this.camera.position.set(0.06, -0.92, 0.56);
+    this.camera.position.set(0.87, 0.08, 0.80);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -171,7 +171,7 @@ export class MujocoThreeViewport {
     this.controls.minDistance = 0.14;
     this.controls.maxDistance = 4.2;
     this.controls.maxPolarAngle = Math.PI * 0.49;
-    this.controls.target.set(0.06, 0.06, 0.05);
+    this.controls.target.set(0.06, 0.20, 0.04);
     this.controls.addEventListener('start', () => {
       this.camLerpActive = false;
       this.orbitEnabled = false;

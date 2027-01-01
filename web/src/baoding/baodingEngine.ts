@@ -9,6 +9,12 @@ import {
   type MujocoModule,
   type SysIdData,
 } from '../mujoco/runtime';
+import {
+  buildActuatorMetas,
+  sampleActuatorSnapshot,
+  type ActuatorMeta,
+  type ActuatorSnapshot,
+} from '../mujoco/actuatorTelemetry';
 import { StribeckFriction } from '../mujoco/stribeck';
 import type { CameraPreset, MujocoThreeViewport } from '../mujoco/threeScene';
 
@@ -50,6 +56,8 @@ export interface BaodingTelemetry {
   transparentFingers: boolean;
   missedCmdCount: number;
   realtimeRatio: number;
+  actuatorMetas: ActuatorMeta[];
+  actuatorSnapshot: ActuatorSnapshot | null;
 }
 
 const CONTROL_DT = 0.02;
@@ -299,6 +307,7 @@ export class BaodingSimEngine {
   private handJoints: Array<{ name: string; qadr: number; aid: number; lo: number; hi: number }> = [];
   private actByJoint = new Map<string, number>();
   private jointRange = new Map<string, [number, number]>();
+  private actuatorMetas: ActuatorMeta[] = [];
 
   // Independent lap judge state
   private minProjDistM = 0.02;
@@ -421,6 +430,7 @@ export class BaodingSimEngine {
       this.jointRange.set(name, [lo, hi]);
     }
 
+    this.actuatorMetas = buildActuatorMetas(mujoco, model);
     const avgR = (this.diameterA + this.diameterB) / 4000;
     this.minProjDistM = MIN_PLANAR_PROJ_TO_RADIUS * avgR;
   }
@@ -801,6 +811,11 @@ export class BaodingSimEngine {
       transparentFingers: this.transparentFingers,
       missedCmdCount: this.missedCmdCount,
       realtimeRatio: this.realtimeRatio,
+      actuatorMetas: this.actuatorMetas,
+      actuatorSnapshot:
+        this.data && this.actuatorMetas.length > 0
+          ? sampleActuatorSnapshot(this.data, this.actuatorMetas)
+          : null,
     });
   }
 
