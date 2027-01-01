@@ -39,7 +39,7 @@ from src.baoding_motion import PLAN_DIR as BAODING_PLAN_DIR
 from src.baoding_physics import BaodingConfig, BaodingLapJudge, SUBSTEPS_PER_CTRL
 from src.baoding_policy import FastOrbitPolicy, HOLD_POSE
 from src.ik import FINGERS, Dex5SKinematicsSolver
-from src.midi_io import load_midi_score
+from src.midi_io import load_midi_score, load_musicxml_score
 from src.physics import CONTROL_DT, KEY_INFO, MIDI_MAX, MIDI_MIN, MIDI_TO_KEY, StribeckFriction
 from src.protocol import EVAL_CONFIG
 from src.pianist_policy import (
@@ -49,11 +49,25 @@ from src.pianist_policy import (
     _get_safe_joint_bounds,
     plan as plan_piano,
 )
+from rapid_piano import RapidPlan
 
 WEB_SIM_DIR = ROOT / "web" / "public" / "sim"
 MESH_DECIMATE_RATIO = 0.22
+LISZT_SCORE = os.environ.get("LISZT_SCORE", "logs/la_campanella_sheet.mxl")
+LISZT_SECONDS = float(os.environ.get("LISZT_SECONDS", "40"))
 
 SHOWCASE_PIECES = [
+    {
+        "id": "la_campanella",
+        "title": "La Campanella",
+        "titleZh": "李斯特《钟》",
+        "composer": "F. Liszt",
+        "category": "rapid",
+        "badge": "332/332 PASS",
+        "path": LISZT_SCORE,
+        "musicxml": True,
+        "maxSeconds": LISZT_SECONDS,
+    },
     {
         "id": "fur_elise",
         "title": "Für Elise",
@@ -398,8 +412,45 @@ def _serialize_plan(p: PianistPlan) -> dict:
     }
 
 
+def _serialize_rapid_plan(motion, note_count: int, hands_used: list[str], has_pedal: bool) -> dict:
+    """Serialize a rehearsed rapid-leap RapidPlan motion (50 Hz targets + rail feedback)."""
+    return {
+        "kind": "rapid_motion",
+        "durationS": round(len(motion.left_rail) * CONTROL_DT, 3),
+        "leftJoints": [[round(float(v), 4) for v in d.values()] for d in motion.left_joints],
+        "rightJoints": [[round(float(v), 4) for v in d.values()] for d in motion.right_joints],
+        "leftRail": [_round_tuple(t, 5) for t in motion.left_rail],
+        "rightRail": [_round_tuple(t, 5) for t in motion.right_rail],
+        "pedals": [round(float(v), 2) for v in motion.pedals],
+        "meta": {"noteCount": note_count, "hands": hands_used, "hasPedal": has_pedal},
+    }
+
+
+def _catalog_entry(item: dict, ser: dict) -> dict:
+    meta = ser.get("meta")
+    if meta is not None:
+        note_count, hands_used, has_pedal = meta["noteCount"], meta["hands"], meta["hasPedal"]
+    else:
+        note_count = len(ser["actions"])
+        hands_used = sorted({a["hand"] for a in ser["actions"]})
+        has_pedal = len(ser["pedals"]) > 0
+    return {
+        "id": item["id"],
+        "title": item["title"],
+        "titleZh": item["titleZh"],
+        "composer": item["composer"],
+        "category": item["category"],
+        "badge": item["badge"],
+        "noteCount": note_count,
+        "durationS": ser["durationS"],
+        "hands": hands_used,
+        "hasPedal": has_pedal,
+        "planUrl": f"sim/piano/plans/{item['id']}.json",
+    }
+
+
 def export_piano_plans_and_ik() -> None:
-    """Compile and export rehearsed PianistPlan JSONs + 88-key single-note IK table."""
+    """Compile and export rehearsed PianistPlan / RapidPlan JSONs + 88-key single-note IK table."""
     print("[4/5] Exporting rehearsed piano plans and 88-key IK table...")
     out_piano = WEB_SIM_DIR / "piano"
     out_plans = out_piano / "plans"
@@ -410,47 +461,37 @@ def export_piano_plans_and_ik() -> None:
         out_file = out_plans / f"{item['id']}.json"
         if out_file.exists() and "--force-plans" not in sys.argv:
             ser = json.loads(out_file.read_text(encoding="utf-8"))
-            hands_used = sorted({a["hand"] for a in ser["actions"]})
-            has_pedal = len(ser["pedals"]) > 0
-            catalog.append({
-                "id": item["id"],
-                "title": item["title"],
-                "titleZh": item["titleZh"],
-                "composer": item["composer"],
-                "category": item["category"],
-                "badge": item["badge"],
-                "noteCount": len(ser["actions"]),
-                "durationS": ser["durationS"],
-                "hands": hands_used,
-                "hasPedal": has_pedal,
-                "planUrl": f"sim/piano/plans/{item['id']}.json",
-            })
+            catalog.append(_catalog_entry(item, ser))
             continue
-        mid_path = ROOT / item["path"]
-        score, _ = load_midi_score(mid_path, prep_time_s=EVAL_CONFIG.prep_time_s)
+        score_path = ROOT / item["path"]
+        if item.get("musicxml"):
+            if not score_path.exists():
+                print(f"      Skipping {item['id']}: local score {score_path} not found.")
+                continue
+            score, _ = load_musicxml_score(
+                score_path, prep_time_s=EVAL_CONFIG.prep_time_s, max_seconds=item["maxSeconds"]
+            )
+        else:
+            score, _ = load_midi_score(score_path, prep_time_s=EVAL_CONFIG.prep_time_s)
         compiled = plan_piano(score)
-        if not isinstance(compiled, PianistPlan):
+        if isinstance(compiled, RapidPlan):
+            hands_used = sorted({"left", "right"})
+            has_pedal = bool(score.pedals)
+            ser = _serialize_rapid_plan(compiled.motion, len(score.notes), hands_used, has_pedal)
+        elif isinstance(compiled, PianistPlan):
+            ser = _serialize_plan(compiled)
+            ser["meta"] = {
+                "noteCount": len(compiled.actions),
+                "hands": sorted({a.hand for a in compiled.actions}),
+                "hasPedal": bool(compiled.pedals),
+            }
+            hands_used, has_pedal = ser["meta"]["hands"], ser["meta"]["hasPedal"]
+        else:
             continue
-        ser = _serialize_plan(compiled)
-        hands_used = sorted({a.hand for a in compiled.actions})
-        has_pedal = len(compiled.pedals) > 0
         out_file.write_text(json.dumps(ser, separators=(",", ":")), encoding="utf-8")
-        entry = {
-            "id": item["id"],
-            "title": item["title"],
-            "titleZh": item["titleZh"],
-            "composer": item["composer"],
-            "category": item["category"],
-            "badge": item["badge"],
-            "noteCount": len(compiled.actions),
-            "durationS": ser["durationS"],
-            "hands": hands_used,
-            "hasPedal": has_pedal,
-            "planUrl": f"sim/piano/plans/{item['id']}.json",
-        }
-        catalog.append(entry)
+        catalog.append(_catalog_entry(item, ser))
         print(
-            f"      {item['id']:24s} | notes={len(compiled.actions):3d} | "
+            f"      {item['id']:24s} | notes={ser['meta']['noteCount']:3d} | "
             f"dur={ser['durationS']:5.1f}s | hands={','.join(hands_used):10s} | "
             f"{out_file.stat().st_size/1024:5.1f} KB"
         )

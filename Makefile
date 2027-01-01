@@ -70,6 +70,7 @@ clean-logs: ## Remove generated simulation logs
 # Local two-staff score used for the rapid-leap regression.
 LISZT_SCORE ?= logs/la_campanella_sheet.mxl
 LISZT_SECONDS ?= 40
+export LISZT_SCORE LISZT_SECONDS
 .PHONY: play-liszt eval-liszt render-liszt
 
 play-liszt: ## Play the local La Campanella MusicXML excerpt once

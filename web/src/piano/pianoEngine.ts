@@ -35,6 +35,7 @@ import {
 } from './policy';
 import { buildInteractiveKeyPlan, compileMidiInBrowser, type IkTableData } from './browserPlanner';
 import { parseStandardMidi } from './midiParser';
+import { RapidMotionController, type SerializedRapidMotionPlan } from './rapidPolicy';
 
 export interface PianoCatalogItem {
   id: string;
@@ -107,7 +108,7 @@ export class PianoSimEngine {
   private data: MjData | null = null;
   private friction: StribeckFriction | null = null;
   private ikTable: IkTableData | null = null;
-  private controller: ClosedLoopPianistController | null = null;
+  private controller: ClosedLoopPianistController | RapidMotionController | null = null;
 
   private jointQadr = new Map<string, number>();
   private jointDadr = new Map<string, number>();
@@ -258,8 +259,13 @@ export class PianoSimEngine {
 
   async loadCatalogPiece(item: PianoCatalogItem): Promise<void> {
     if (!this.ikTable) return;
-    const plan = (await fetch(item.planUrl).then((r) => r.json())) as SerializedPianistPlan;
-    this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+    const plan = (await fetch(item.planUrl).then((r) => r.json())) as
+      | SerializedPianistPlan
+      | SerializedRapidMotionPlan;
+    this.controller =
+      plan.kind === 'rapid_motion'
+        ? new RapidMotionController(plan)
+        : new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
     this.pieceTitle = `${item.titleZh} · ${item.title}`;
     this.pieceMode = 'repertoire';
     this.resetSimulationState();
@@ -487,6 +493,12 @@ export class PianoSimEngine {
     }
   }
 
+  private targetNotesCount(): number {
+    const plan = this.controller?.plan;
+    if (!plan) return 0;
+    return 'actions' in plan ? plan.actions.length : plan.meta.noteCount;
+  }
+
   private emitTelemetry(_force: boolean): void {
     const activeKeys: number[] = [];
     for (let i = 0; i < NUM_KEYS; i++) {
@@ -522,7 +534,7 @@ export class PianoSimEngine {
       pieceTitle: this.pieceTitle,
       pieceMode: this.pieceMode,
       struckNotesCount: this.struckNotesCount,
-      targetNotesCount: this.controller?.plan.actions.length ?? 0,
+      targetNotesCount: this.targetNotesCount(),
       activeKeys,
       pedalEngaged: this.pedalEngaged,
       rightWristMm: rw,

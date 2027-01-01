@@ -61,6 +61,7 @@ export interface SerializedPedalEvent {
 }
 
 export interface SerializedPianistPlan {
+  kind?: 'pianist_plan';
   pedalLeadS: number;
   durationS: number;
   actions: SerializedNoteAction[];

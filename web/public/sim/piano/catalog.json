@@ -1,5 +1,21 @@
 [
   {
+    "id": "la_campanella",
+    "title": "La Campanella",
+    "titleZh": "\u674e\u65af\u7279\u300a\u949f\u300b",
+    "composer": "F. Liszt",
+    "category": "rapid",
+    "badge": "332/332 PASS",
+    "noteCount": 332,
+    "durationS": 42.56,
+    "hands": [
+      "left",
+      "right"
+    ],
+    "hasPedal": true,
+    "planUrl": "sim/piano/plans/la_campanella.json"
+  },
+  {
     "id": "fur_elise",
     "title": "F\u00fcr Elise",
     "titleZh": "\u81f4\u7231\u4e3d\u4e1d",

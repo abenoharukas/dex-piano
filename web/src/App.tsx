@@ -82,15 +82,15 @@ export const App: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [pianoCatalog, setPianoCatalog] = useState<PianoCatalogItem[]>([]);
-  const [selectedPieceId, setSelectedPieceId] = useState<string>('fur_elise');
+  const [selectedPieceId, setSelectedPieceId] = useState<string>('la_campanella');
   const [pianoTelem, setPianoTelem] = useState<PianoTelemetry>({
     simTimeS: 0,
-    durationS: 23.3,
+    durationS: 42.56,
     playing: true,
-    pieceTitle: '致爱丽丝 · Für Elise',
+    pieceTitle: '李斯特《钟》 · La Campanella',
     pieceMode: 'repertoire',
     struckNotesCount: 0,
-    targetNotesCount: 69,
+    targetNotesCount: 332,
     activeKeys: [],
     pedalEngaged: false,
     rightWristMm: [0, 0, 10],

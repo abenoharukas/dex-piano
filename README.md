@@ -14,7 +14,7 @@
 
 - **物理引擎**：`@mujoco/mujoco@4.2.0`（官方 Emscripten 编译 MuJoCo WASM），浏览器内实跑完整 88 键独立铰链钢琴（51 执行器）与单手盘双球（22 执行器 + 两颗 6-DoF 自由木球）及 Unitree Dex5-S Stribeck 动态关节摩擦。
 - **3D 渲染**：Three.js + WebGL 直接从 MuJoCo `mesh_vert` / `geom_xpos` / `geom_xmat` 实时同步渲染，支持多机位切换、自由环绕与手指透视。
-- **双手 88 键钢琴模式**：TypeScript 50 Hz 闭环控制策略（[web/src/piano/policy.ts](web/src/piano/policy.ts)）+ 12 首预排练曲目 + **拖入/上传任意 `.mid` 乐谱浏览器内毫秒级启发式规划** + 底部 88 键实时点击物理击键 + 纯物理触键触发 Web Audio API 复音钢琴音源。
+- **双手 88 键钢琴模式**：TypeScript 50 Hz 闭环控制策略（[web/src/piano/policy.ts](web/src/piano/policy.ts)）+ 李斯特《钟》快速大跳演奏（[web/src/piano/rapidPolicy.ts](web/src/piano/rapidPolicy.ts)，与桌面版 `make play-liszt` 共用同一条排练轨迹）与 12 首预排练曲目 + **拖入/上传任意 `.mid` 乐谱浏览器内毫秒级启发式规划** + 底部 88 键实时点击物理击键 + 纯物理触键触发 Web Audio API 复音钢琴音源。
 - **单手盘双球模式**：闭环 `SWAP + RECENTER` 控制器与多组 20–50 mm 球径切换、独立掌面转角/圈数裁判、环绕镜头、手指半透明透视与 20 ms 延迟丢帧注入（`D`）。
 
 ```bash
@@ -24,6 +24,8 @@ make web-build    # 构建纯静态部署包到 web/dist/（可直接托管至 C
 make web-preview  # 本地预览构建后的静态产物（http://localhost:4173）
 make web-assets   # （可选）重新从 Python 模型导出轻量化网格、预排练曲谱与 88 键 IK 表
 ```
+
+> 网页版《钟》使用本地 `logs/la_campanella_sheet.mxl` 前 40 秒排练出的 50 Hz 物理轨迹（已随静态资源导出）；`make web-assets` 可用 `LISZT_SCORE=... LISZT_SECONDS=...` 重新生成，本地乐谱缺失时会跳过该曲目。
 
 ## 一键运行（`uv` + `Makefile`）
 
