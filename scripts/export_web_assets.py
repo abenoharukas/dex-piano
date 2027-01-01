@@ -59,18 +59,19 @@ LISZT_SECONDS = float(os.environ.get("LISZT_SECONDS", "40"))
 SHOWCASE_PIECES = [
     {
         "id": "chiquitita_abba",
-        "title": "ABBA",
-        "titleZh": "Chiquitita (零预训泛化)",
+        "title": "Chiquitita",
+        "titleZh": "ABBA《Chiquitita》",
         "composer": "ABBA",
-        "category": "zero_shot",
-        "badge": "Zero-Shot MIDI",
+        "category": "rapid",
+        "badge": "2110/2112 · 0 误触",
+        "rawMidiNoteCount": 2333,
         "midiUrl": "sim/piano/midis/chiquitita_abba.mid",
-        "zeroShot": True,
+        "zeroShot": False,
         "sections": [
-            {"label": "前奏双音 0:01", "timeS": 0.6},
-            {"label": "主歌 0:36", "timeS": 35.6},
-            {"label": "多声部副歌 1:58", "timeS": 117.6},
-            {"label": "经典钢琴尾奏 4:50", "timeS": 289.7},
+            {"label": "前奏双音 0:01", "timeS": 0.4},
+            {"label": "主歌 0:36", "timeS": 35.3},
+            {"label": "多声部副歌 1:58", "timeS": 117.3},
+            {"label": "经典钢琴尾奏 4:50", "timeS": 289.4},
         ],
     },
     {
@@ -450,7 +451,7 @@ def _catalog_entry(item: dict, ser: dict) -> dict:
         note_count = len(ser["actions"])
         hands_used = sorted({a["hand"] for a in ser["actions"]})
         has_pedal = len(ser["pedals"]) > 0
-    return {
+    out = {
         "id": item["id"],
         "title": item["title"],
         "titleZh": item["titleZh"],
@@ -463,6 +464,14 @@ def _catalog_entry(item: dict, ser: dict) -> dict:
         "hasPedal": has_pedal,
         "planUrl": f"sim/piano/plans/{item['id']}.json",
     }
+    if item.get("rawMidiNoteCount"):
+        out["rawMidiNoteCount"] = item["rawMidiNoteCount"]
+    if item.get("midiUrl"):
+        out["midiUrl"] = item["midiUrl"]
+        out["zeroShot"] = bool(item.get("zeroShot", False))
+    if item.get("sections"):
+        out["sections"] = item["sections"]
+    return out
 
 
 def export_piano_plans_and_ik() -> None:

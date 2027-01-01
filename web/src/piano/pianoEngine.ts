@@ -18,6 +18,7 @@ import {
   INITIAL_LEFT_WRIST,
   INITIAL_WRIST,
   KEY_METAS,
+  LEFT_ORIGIN_X_M,
   MIDI_MIN,
   NUM_KEYS,
   PEDAL_ENGAGE_RAD,
@@ -31,12 +32,15 @@ import {
 import {
   ClosedLoopPianistController,
   type PianoObservation,
-  type SerializedNoteAction,
   type SerializedPianistPlan,
 } from './policy';
 import { buildInteractiveKeyPlan, compileMidiInBrowser, type IkTableData } from './browserPlanner';
 import { parseStandardMidi } from './midiParser';
-import { RapidMotionController, type SerializedRapidMotionPlan } from './rapidPolicy';
+import {
+  RapidMotionController,
+  type SerializedJudgeNote,
+  type SerializedRapidMotionPlan,
+} from './rapidPolicy';
 
 export interface PianoSectionMarker {
   label: string;
@@ -133,6 +137,8 @@ export class PianoSimEngine {
   private jointQadr = new Map<string, number>();
   private jointDadr = new Map<string, number>();
   private actByJoint = new Map<string, number>();
+  private actLo = new Float64Array(0);
+  private actHi = new Float64Array(0);
   private keyQadr = new Int32Array(NUM_KEYS);
   private keyDadr = new Int32Array(NUM_KEYS);
   private pedalQadr = -1;
@@ -145,7 +151,8 @@ export class PianoSimEngine {
 
   private seekOriginS = 0;
   private rawMidiNoteCount = 0;
-  private actionsByPitch = new Map<number, SerializedNoteAction[]>();
+  private judgeTargets: SerializedJudgeNote[] = [];
+  private judgeTargetsByPitch = new Map<number, SerializedJudgeNote[]>();
   private matchedActionIds = new Set<number>();
   private matchedAbsErrSumS = 0;
   private falseStrikesCount = 0;
@@ -153,8 +160,8 @@ export class PianoSimEngine {
   private playing = true;
   private speed = 1.0;
   private accumSec = 0;
-  private pieceTitle = 'Chiquitita (零预训泛化) · ABBA';
-  private pieceMode: PianoPieceMode = 'zero_shot';
+  private pieceTitle = 'Chiquitita · ABBA';
+  private pieceMode: PianoPieceMode = 'repertoire';
   private realtimeRatio = 1.0;
 
   private rafId: number | null = null;
@@ -214,11 +221,14 @@ export class PianoSimEngine {
     this.jointQadr.clear();
     this.jointDadr.clear();
     this.actByJoint.clear();
+    this.actLo = new Float64Array(model.nu);
+    this.actHi = new Float64Array(model.nu);
 
     const OBJ_JNT = mujoco.mjtObj.mjOBJ_JOINT.value;
     const jntQadr = model.jnt_qposadr as Int32Array;
     const jntDadr = model.jnt_dofadr as Int32Array;
     const actTrnId = model.actuator_trnid as Int32Array;
+    const ctrlRange = model.actuator_ctrlrange as Float64Array;
 
     for (let j = 0; j < model.njnt; j++) {
       const name = mujoco.mj_id2name(model, OBJ_JNT, j);
@@ -231,6 +241,8 @@ export class PianoSimEngine {
       const jid = actTrnId[a * 2];
       const jname = mujoco.mj_id2name(model, OBJ_JNT, jid);
       if (jname) this.actByJoint.set(jname, a);
+      this.actLo[a] = ctrlRange[a * 2];
+      this.actHi[a] = ctrlRange[a * 2 + 1];
     }
 
     for (let i = 0; i < NUM_KEYS; i++) {
@@ -244,19 +256,31 @@ export class PianoSimEngine {
   }
 
   private rebuildActionJudgeIndex(): void {
-    this.actionsByPitch.clear();
+    this.judgeTargets = [];
+    this.judgeTargetsByPitch.clear();
     const plan = this.controller?.plan;
-    if (!plan || !('actions' in plan)) return;
-    for (const a of plan.actions) {
-      let arr = this.actionsByPitch.get(a.pitch);
+    if (!plan) return;
+
+    if ('actions' in plan) {
+      this.judgeTargets = plan.actions.map((a) => ({
+        id: a.noteId,
+        pitch: a.pitch,
+        startS: a.targetStartS,
+      }));
+    } else if (plan.notes && plan.notes.length > 0) {
+      this.judgeTargets = plan.notes;
+    }
+
+    for (const n of this.judgeTargets) {
+      let arr = this.judgeTargetsByPitch.get(n.pitch);
       if (!arr) {
         arr = [];
-        this.actionsByPitch.set(a.pitch, arr);
+        this.judgeTargetsByPitch.set(n.pitch, arr);
       }
-      arr.push(a);
+      arr.push(n);
     }
-    for (const arr of this.actionsByPitch.values()) {
-      arr.sort((x, y) => x.targetStartS - y.targetStartS);
+    for (const arr of this.judgeTargetsByPitch.values()) {
+      arr.sort((x, y) => x.startS - y.startS);
     }
   }
 
@@ -295,14 +319,31 @@ export class PianoSimEngine {
 
     // When jumping to a mid-song timestamp, pre-align wrist rails at `clampedT` while keeping fingers lifted above keys
     if (this.controller && clampedT > 0.01) {
-      const initObs = this.buildObservation();
-      const initTargets = this.controller.step(clampedT, initObs);
-      setJ('wrist_x', Math.max(-0.638, Math.min(0.718, initTargets.wrist[0])));
-      setJ('wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.wrist[1])));
-      setJ('wrist_z', Math.max(0.016, Math.min(0.078, initTargets.wrist[2])));
-      setJ('left_wrist_x', Math.max(-0.358, Math.min(0.998, initTargets.leftWrist[0])));
-      setJ('left_wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.leftWrist[1])));
-      setJ('left_wrist_z', Math.max(0.016, Math.min(0.078, initTargets.leftWrist[2])));
+      if (this.controller instanceof RapidMotionController) {
+        const rp = this.controller.plan;
+        const k = Math.max(0, Math.min(rp.rightRail.length - 1, Math.round(clampedT / CONTROL_DT)));
+        const rg = rp.rightRail[k];
+        const lg = rp.leftRail[k];
+        setJ('wrist_x', Math.max(-0.638, Math.min(0.718, rg[0])));
+        setJ('wrist_y', Math.max(-0.098, Math.min(0.178, rg[1])));
+        setJ('wrist_z', Math.max(0.022, Math.min(0.078, rg[2])));
+        setJ('left_wrist_x', Math.max(-0.358, Math.min(0.998, lg[0] - LEFT_ORIGIN_X_M)));
+        setJ('left_wrist_y', Math.max(-0.098, Math.min(0.178, lg[1])));
+        setJ('left_wrist_z', Math.max(0.022, Math.min(0.078, lg[2])));
+        const initObs = this.buildObservation();
+        const initTargets = this.controller.step(clampedT, initObs);
+        for (const [jn, v] of Object.entries(initTargets.joints)) setJ(jn, v);
+        for (const [jn, v] of Object.entries(initTargets.leftJoints)) setJ(jn, v);
+      } else {
+        const initObs = this.buildObservation();
+        const initTargets = this.controller.step(clampedT, initObs);
+        setJ('wrist_x', Math.max(-0.638, Math.min(0.718, initTargets.wrist[0])));
+        setJ('wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.wrist[1])));
+        setJ('wrist_z', Math.max(0.016, Math.min(0.078, initTargets.wrist[2])));
+        setJ('left_wrist_x', Math.max(-0.358, Math.min(0.998, initTargets.leftWrist[0])));
+        setJ('left_wrist_y', Math.max(-0.098, Math.min(0.178, initTargets.leftWrist[1])));
+        setJ('left_wrist_z', Math.max(0.016, Math.min(0.078, initTargets.leftWrist[2])));
+      }
       this.controller.resetRuntimeState();
       this.mujoco.mj_forward(this.model, this.data);
     }
@@ -334,7 +375,7 @@ export class PianoSimEngine {
       const buffer = await resp.arrayBuffer();
       const score = parseStandardMidi(buffer, 0.8);
       const plan = compileMidiInBrowser(score, this.ikTable);
-      this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+      this.controller = new RapidMotionController(plan);
       this.rawMidiNoteCount = score.notes.length;
       this.pieceMode = 'zero_shot';
     } else if (item.planUrl) {
@@ -345,7 +386,8 @@ export class PianoSimEngine {
         plan.kind === 'rapid_motion'
           ? new RapidMotionController(plan)
           : new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
-      this.rawMidiNoteCount = 'actions' in plan ? plan.actions.length : plan.meta.noteCount;
+      this.rawMidiNoteCount =
+        item.rawMidiNoteCount ?? ('actions' in plan ? plan.actions.length : plan.meta.noteCount);
       this.pieceMode = 'repertoire';
     } else {
       throw new Error(`Catalog piece ${item.id} has neither midiUrl nor planUrl`);
@@ -362,7 +404,7 @@ export class PianoSimEngine {
     if (!this.ikTable) throw new Error('IK table not ready');
     const score = parseStandardMidi(buffer, 0.8);
     const plan = compileMidiInBrowser(score, this.ikTable);
-    this.controller = new ClosedLoopPianistController(plan, this.ikTable.safeBounds);
+    this.controller = new RapidMotionController(plan);
     this.rawMidiNoteCount = score.notes.length;
     this.rebuildActionJudgeIndex();
     this.pieceTitle = fileName.replace(/\.(mid|midi)$/i, '');
@@ -370,7 +412,7 @@ export class PianoSimEngine {
     this.resetSimulationState(0);
     this.playing = true;
     this.emitTelemetry(true);
-    return { noteCount: plan.actions.length, durationS: plan.durationS };
+    return { noteCount: plan.meta.noteCount, durationS: plan.durationS };
   }
 
   strikeInteractiveKey(midi: number): void {
@@ -511,27 +553,26 @@ export class PianoSimEngine {
   }
 
   private recordPhysicalStrikeForJudge(midi: number, strikeTimeS: number): void {
-    const plan = this.controller?.plan;
-    if (!plan || !('actions' in plan) || this.pieceMode === 'interactive') return;
+    if (this.judgeTargets.length === 0 || this.pieceMode === 'interactive') return;
 
-    const cands = this.actionsByPitch.get(midi);
-    let bestAct: SerializedNoteAction | null = null;
+    const cands = this.judgeTargetsByPitch.get(midi);
+    let bestTarget: SerializedJudgeNote | null = null;
     let bestErr = 1e9;
     if (cands) {
       for (let i = 0; i < cands.length; i++) {
         const a = cands[i];
-        if (a.targetStartS < this.seekOriginS - 0.02) continue;
-        if (a.targetStartS > strikeTimeS + JUDGE_ONSET_WINDOW_S) break;
-        if (this.matchedActionIds.has(a.noteId)) continue;
-        const err = Math.abs(strikeTimeS - a.targetStartS);
+        if (a.startS < this.seekOriginS - 0.02) continue;
+        if (a.startS > strikeTimeS + JUDGE_ONSET_WINDOW_S) break;
+        if (this.matchedActionIds.has(a.id)) continue;
+        const err = Math.abs(strikeTimeS - a.startS);
         if (err <= JUDGE_ONSET_WINDOW_S && err < bestErr) {
           bestErr = err;
-          bestAct = a;
+          bestTarget = a;
         }
       }
     }
-    if (bestAct) {
-      this.matchedActionIds.add(bestAct.noteId);
+    if (bestTarget) {
+      this.matchedActionIds.add(bestTarget.id);
       this.matchedAbsErrSumS += bestErr;
     } else {
       this.falseStrikesCount++;
@@ -550,7 +591,9 @@ export class PianoSimEngine {
 
       const setAct = (name: string, val: number) => {
         const aid = this.actByJoint.get(name);
-        if (aid !== undefined) ctrl[aid] = val;
+        if (aid !== undefined) {
+          ctrl[aid] = Math.max(this.actLo[aid], Math.min(this.actHi[aid], val));
+        }
       };
 
       setAct('wrist_x', targets.wrist[0]);
@@ -626,13 +669,17 @@ export class PianoSimEngine {
   }
 
   private computeDueTargetsCount(simTimeS: number): number {
-    const plan = this.controller?.plan;
-    if (!plan || !('actions' in plan)) return 0;
+    if (this.judgeTargets.length === 0) return 0;
+    const minDueS = this.seekOriginS > 0.01 ? this.seekOriginS + 0.10 : -0.02;
     let count = 0;
-    for (let i = 0; i < plan.actions.length; i++) {
-      const a = plan.actions[i];
-      if (a.targetStartS < this.seekOriginS - 0.02) continue;
-      if (this.matchedActionIds.has(a.noteId) || a.targetStartS + JUDGE_ONSET_WINDOW_S < simTimeS) {
+    for (let i = 0; i < this.judgeTargets.length; i++) {
+      const a = this.judgeTargets[i];
+      if (this.matchedActionIds.has(a.id)) {
+        if (a.startS >= this.seekOriginS - 0.02) count++;
+        continue;
+      }
+      if (a.startS < minDueS) continue;
+      if (a.startS + JUDGE_ONSET_WINDOW_S < simTimeS) {
         count++;
       }
     }
@@ -669,7 +716,7 @@ export class PianoSimEngine {
 
     const simTimeS = this.data?.time ?? 0;
     const plan = this.controller?.plan;
-    const hasActionJudge = Boolean(plan && 'actions' in plan && this.pieceMode !== 'interactive');
+    const hasActionJudge = Boolean(this.judgeTargets.length > 0 && this.pieceMode !== 'interactive');
     const matchedHitsCount = this.matchedActionIds.size;
     const dueTargetsCount = hasActionJudge ? this.computeDueTargetsCount(simTimeS) : 0;
     const meanOnsetErrorMs =

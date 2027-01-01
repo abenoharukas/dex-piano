@@ -85,12 +85,12 @@ export const App: React.FC = () => {
   const [selectedPieceId, setSelectedPieceId] = useState<string>('chiquitita_abba');
   const [pianoTelem, setPianoTelem] = useState<PianoTelemetry>({
     simTimeS: 0,
-    durationS: 332.19,
+    durationS: 332.92,
     playing: true,
-    pieceTitle: 'Chiquitita (零预训泛化) · ABBA',
-    pieceMode: 'zero_shot',
+    pieceTitle: 'ABBA《Chiquitita》 · Chiquitita',
+    pieceMode: 'repertoire',
     struckNotesCount: 0,
-    targetNotesCount: 1734,
+    targetNotesCount: 2112,
     rawMidiNoteCount: 2333,
     hasActionJudge: true,
     matchedHitsCount: 0,
