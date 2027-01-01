@@ -1,12 +1,12 @@
 /**
  * Pure-code deterministic MuJoCo 4.2 WASM physical heuristic rehearsal CLI (`ZERO ML`).
  *
+ * Preserves score-driven articulation (short staccato quick-release vs stationary physical
+ * finger holds + harmony-aware physical damper pedaling) while eliminating dynamic
+ * inertia / Stribeck-friction edge grazes and under-strikes down to 0 mis-strikes.
+ *
  * Usage:
  *   node scripts/rehearseMidiWasm.mjs [midiRelPath] [outJsonRelPath]
- *
- * Defaults to rehearsing `public/sim/piano/midis/chiquitita_abba.mid` and exporting
- * `public/sim/piano/plans/chiquitita_abba.json`, then verifying the exported JSON end-to-end
- * through `RapidMotionController` across all 166,000+ MuJoCo physics substeps.
  */
 
 import fs from 'node:fs';
@@ -63,10 +63,9 @@ try {
   } = ws;
 
   console.log(
-    `Loaded ${path.basename(midiPath)}: rawNotes=${rawScore.notes.length}, plannedNotes=${retainedNotes.length}, leftStrikes=${leftEvents.length}, rightStrikes=${rightEvents.length}, ticks=${size} (${(size * constants.CONTROL_DT).toFixed(2)}s)`
+    `Loaded ${path.basename(midiPath)}: rawNotes=${rawScore.notes.length}, plannedNotes=${retainedNotes.length}, leftStrikes=${leftEvents.length}, rightStrikes=${rightEvents.length}, pedalRatio=${((100 * pedals.filter(Boolean).length) / size).toFixed(1)}%, ticks=${size} (${(size * constants.CONTROL_DT).toFixed(2)}s)`
   );
 
-  // Initialize MuJoCo 4.2 WASM with exact web STLs & Stribeck joint friction
   const sysid = JSON.parse(
     fs.readFileSync(path.join(webDir, 'public/sim/assets/dex5s_sysid_v2.json'), 'utf8')
   );
@@ -128,6 +127,7 @@ try {
   for (let i = 0; i < constants.NUM_KEYS; i++) {
     keyQadr[i] = jointQadr.get(`joint_${constants.KEY_METAS[i].name}`) ?? -1;
   }
+  const pedalQadr = jointQadr.get('sustain_pedal') ?? -1;
   const pedalActId = actByJoint.get('sustain_pedal') ?? -1;
 
   const rActIds = RIGHT_JOINT_KEYS.map((k) => actByJoint.get(k));
@@ -209,7 +209,6 @@ try {
   }
 
   function judgeEvents(evs) {
-    // Same causal streaming ±180 ms judge used live in PianoSimEngine
     const byPitch = new Map();
     for (const n of retainedNotes) {
       let arr = byPitch.get(n.pitch);
@@ -262,8 +261,8 @@ try {
     return res;
   }
 
-  // Stage 1: Evaluate Zero-Rehearsal Pure Score Geometry
-  evalFullWorkspace('STAGE 1: ZERO-REHEARSAL SCORE GEOMETRY');
+  // Stage 1: Evaluate Zero-Rehearsal Pure Score Geometry + Articulation
+  evalFullWorkspace('STAGE 1: ZERO-REHEARSAL SCORE GEOMETRY + ARTICULATION');
 
   // Stage 2: Pure-Code MuJoCo WASM Local-Window Physical Heuristic Rehearsal
   const allStrikes = [
@@ -281,7 +280,7 @@ try {
     }
   }
 
-  let seed = 20270101;
+  let seed = 20270102;
   const rand = () => {
     let t = (seed += 0x6d2b79f5);
     t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -310,11 +309,11 @@ try {
     mujoco.mj_forward(model, data);
   }
 
-  function scoreWindow(ons, windowNotes) {
+  function scoreWindow(ons, evalNotes) {
     const pool = [...ons];
     const misses = [];
     let loss = 0;
-    for (const item of windowNotes) {
+    for (const item of evalNotes) {
       const { n } = item;
       let bi = -1;
       let be = 1e9;
@@ -334,7 +333,6 @@ try {
       }
     }
     return {
-      // Prioritize 0 mis-strikes strongly while recovering every possible hit
       badCount: misses.length + 3 * pool.length,
       fpCount: pool.length,
       missCount: misses.length,
@@ -364,20 +362,28 @@ try {
       const grp = strikeGroups[gi];
       const nextGrp = gi + 1 < strikeGroups.length ? strikeGroups[gi + 1] : null;
       const lo = Math.max(lastTick, grp[0].a.tick - 5);
-      const mutHi = Math.min(size, grp[grp.length - 1].a.tick + 3);
-      // Include a 4-tick lookahead guard when nextGrp is far enough, or include nextGrp notes if overlapping
-      const evalHi = Math.min(
-        size,
-        nextGrp ? Math.min(mutHi + 3, nextGrp[0].a.tick - 1) : mutHi + 4
-      );
-      const actualEvalHi = Math.max(mutHi, evalHi);
+      const grpMaxHoldEnd = Math.max(...grp.map((g) => g.a.holdEndTick));
+      const evalHi = Math.min(size, Math.max(grpMaxHoldEnd + 3, grp[grp.length - 1].a.tick + 5));
 
       if (lo > lastTick) runTicks(lastTick, lo, liveKp, dummyEvs);
 
-      const windowNotes = [];
+      // Include all notes whose onset strike falls inside [lo - 1 .. evalHi + 1] so long-hold evaluation is exact
+      const grpNotes = [];
       for (const { side, a } of grp) {
         for (let j = 0; j < a.notes.length; j++) {
-          windowNotes.push({ side, a, j, n: a.notes[j] });
+          grpNotes.push({ side, a, j, n: a.notes[j], editable: true });
+        }
+      }
+      const evalNotes = [...grpNotes];
+      for (let nj = gi + 1; nj < strikeGroups.length; nj++) {
+        const ng = strikeGroups[nj];
+        if (ng[0].a.tick > evalHi + 2) break;
+        for (const { side, a } of ng) {
+          if (a.tick <= evalHi + 1) {
+            for (let j = 0; j < a.notes.length; j++) {
+              evalNotes.push({ side, a, j, n: a.notes[j], editable: false });
+            }
+          }
         }
       }
 
@@ -388,29 +394,33 @@ try {
         restoreState(savedSt);
         const kp = Uint8Array.from(savedKp);
         const ons = [];
-        runTicks(lo, actualEvalHi, kp, ons);
-        return scoreWindow(ons, windowNotes);
+        runTicks(lo, evalHi, kp, ons);
+        return scoreWindow(ons, evalNotes);
       };
 
       let best = evalCandidate();
-      if (best.badCount > 0) {
+      const hasLocalIssue =
+        best.extras.length > 0 || best.misses.some((m) => m.editable);
+
+      if (best.badCount > 0 && hasLocalIssue) {
         dirty++;
         for (let it = 0; it < maxIters && best.badCount > 0; it++) {
+          const editableMisses = best.misses.filter((m) => m.editable);
           let target = null;
-          if (best.extras.length > 0 && (best.misses.length === 0 || rand() < 0.72)) {
+          if (best.extras.length > 0 && (editableMisses.length === 0 || rand() < 0.75)) {
             const ex = best.extras[Math.floor(rand() * best.extras.length)];
             let bestD = 1e9;
-            for (const wn of windowNotes) {
+            for (const wn of grpNotes) {
               const d =
                 Math.abs(wn.n.pitch - ex.pitch) +
-                Math.abs(wn.a.tick * constants.CONTROL_DT - ex.timeS) * 16;
+                Math.abs(wn.a.tick * constants.CONTROL_DT - ex.timeS) * 14;
               if (d < bestD) {
                 bestD = d;
                 target = { ...wn, extraPitch: ex.pitch };
               }
             }
-          } else if (best.misses.length > 0) {
-            target = best.misses[Math.floor(rand() * best.misses.length)];
+          } else if (editableMisses.length > 0) {
+            target = editableMisses[Math.floor(rand() * editableMisses.length)];
           }
           if (!target) break;
 
@@ -419,11 +429,12 @@ try {
           const Hxyz = side === 1 ? rightXyz : leftXyz;
           const Hdicts = side === 1 ? rightDicts : leftDicts;
           const f = a.fingers[j];
+          const fEnd = Math.max(a.tick, a.fingerEndTicks[j]);
           const jointPrefix = `${name}_${constants.FINGERS[f]}`;
           const k = a.tick;
 
           const editLo = Math.max(lo, k - 5);
-          const editHi = Math.min(mutHi, k + 2);
+          const editHi = Math.min(evalHi, Math.max(a.holdEndTick + 2, fEnd + 2));
           const oldXyz = Hxyz.slice(editLo, editHi).map((v) => [...v]);
           const oldDicts = Hdicts.slice(editLo, editHi).map((d) => ({ ...d }));
 
@@ -467,34 +478,36 @@ try {
             dcurl = f > 0 ? uniform(-0.35, 0.28) : 0;
           }
 
-          for (let u = editLo; u < editHi; u++) {
-            const w = Math.min(1, (u - k + 6) / 4);
+          const xyzEnd = Math.min(editHi, a.holdEndTick + 2);
+          const jointEnd = Math.min(editHi, Math.max(k + 1, fEnd));
+
+          for (let u = editLo; u < xyzEnd; u++) {
+            const w = u < k ? Math.min(1, (u - k + 6) / 4) : 1.0;
             Hxyz[u] = [
               Math.round((Hxyz[u][0] + dx * w) * 100000) / 100000,
               Math.round((Hxyz[u][1] + dy * w) * 100000) / 100000,
               Math.round((Hxyz[u][2] + dz * w) * 100000) / 100000,
             ];
-            if (u < k + 1) {
-              const q = { ...Hdicts[u] };
-              if (f > 0) {
-                const r2k = `${jointPrefix}-finger_roll2_joint`;
-                const yk = `${jointPrefix}-finger_yaw_joint`;
-                const r1k = `${jointPrefix}-finger_roll1_joint`;
-                q[r2k] =
-                  Math.round(Math.max(-1.55, Math.min(-0.05, q[r2k] + dcurl)) * 10000) / 10000;
-                q[yk] = Math.round(Math.max(-0.31, Math.min(0.31, q[yk] + dyaw)) * 10000) / 10000;
-                const sgnR1 = side === 1 && f !== 4 ? 1 : -1;
-                q[r1k] =
-                  Math.round(
-                    Math.max(0.04, Math.min(1.22, Math.abs(q[r1k]) + dr)) * sgnR1 * 10000
-                  ) / 10000;
-              } else {
-                const rk = `${jointPrefix}_roll_joint`;
-                q[rk] =
-                  Math.round(Math.max(-1.45, Math.min(-0.05, q[rk] - dr)) * 10000) / 10000;
-              }
-              Hdicts[u] = q;
+          }
+          for (let u = editLo; u < jointEnd; u++) {
+            const q = { ...Hdicts[u] };
+            if (f > 0) {
+              const r2k = `${jointPrefix}-finger_roll2_joint`;
+              const yk = `${jointPrefix}-finger_yaw_joint`;
+              const r1k = `${jointPrefix}-finger_roll1_joint`;
+              q[r2k] =
+                Math.round(Math.max(-1.55, Math.min(-0.05, q[r2k] + dcurl)) * 10000) / 10000;
+              q[yk] = Math.round(Math.max(-0.31, Math.min(0.31, q[yk] + dyaw)) * 10000) / 10000;
+              const sgnR1 = side === 1 && f !== 4 ? 1 : -1;
+              q[r1k] =
+                Math.round(
+                  Math.max(0.04, Math.min(1.22, Math.abs(q[r1k]) + dr)) * sgnR1 * 10000
+                ) / 10000;
+            } else {
+              const rk = `${jointPrefix}_roll_joint`;
+              q[rk] = Math.round(Math.max(-1.45, Math.min(-0.05, q[rk] - dr)) * 10000) / 10000;
             }
+            Hdicts[u] = q;
           }
 
           const cand = evalCandidate();
@@ -507,13 +520,21 @@ try {
             }
           }
         }
-        if (best.badCount === 0) fixed++;
+        if (best.extras.length === 0 && best.misses.filter((m) => m.editable).length === 0) {
+          fixed++;
+        }
       }
 
-      // Advance live simulator cleanly to `mutHi` (not `actualEvalHi`) so next group starts at `mutHi`
+      // Advance live simulator only up to the start of the next group's preshape window!
+      const advanceHi = Math.min(
+        size,
+        nextGrp ? Math.max(lo, nextGrp[0].a.tick - 5) : evalHi
+      );
       restoreState(savedSt);
-      runTicks(lo, mutHi, liveKp, dummyEvs);
-      lastTick = mutHi;
+      if (advanceHi > lo) {
+        runTicks(lo, advanceHi, liveKp, dummyEvs);
+        lastTick = advanceHi;
+      }
     }
 
     console.log(
@@ -522,7 +543,6 @@ try {
   }
 
   runRehearsalPass(1, 64);
-  // Quantize rails & joints identically to JSON serialization before Pass 2 polish
   for (let k = 0; k < size; k++) {
     leftXyz[k] = leftXyz[k].map((v) => Math.round(v * 100000) / 100000);
     rightXyz[k] = rightXyz[k].map((v) => Math.round(v * 100000) / 100000);
@@ -532,7 +552,6 @@ try {
   }
   runRehearsalPass(2, 64);
 
-  // Pack sparse rapid motion JSON
   const leftDense = leftDicts.map((d) => LEFT_JOINT_KEYS.map((k) => d[k]));
   const rightDense = rightDicts.map((d) => RIGHT_JOINT_KEYS.map((k) => d[k]));
   const leftPacked = packSparseJoints(
@@ -562,6 +581,7 @@ try {
       id: n.id,
       pitch: n.pitch,
       startS: Math.round(n.startS * 10000) / 10000,
+      endS: Math.round(n.endS * 10000) / 10000,
     })),
     meta: {
       noteCount: retainedNotes.length,
@@ -577,12 +597,14 @@ try {
     `Saved rehearsed plan -> ${path.relative(webDir, outPath)} (${(Buffer.byteLength(jsonStr) / 1024).toFixed(1)} KB)`
   );
 
-  // Stage 3: End-to-End Reload Verification through actual `RapidMotionController`
+  // Stage 3: End-to-End Reload Verification + Physical Acoustic Duration Audit
   const reloadedPlan = JSON.parse(fs.readFileSync(outPath, 'utf8'));
   const controller = new RapidMotionController(reloadedPlan);
   resetSim();
   const kp = new Uint8Array(constants.NUM_KEYS);
   const keyQposBuf = new Float64Array(constants.NUM_KEYS);
+  let pedalDown = false;
+  const activeSound = new Map();
   const evs = [];
   const qpos = data.qpos;
   const qvel = data.qvel;
@@ -616,22 +638,79 @@ try {
     for (let s = 0; s < constants.SUBSTEPS_PER_CTRL; s++) {
       friction.stepUpdate(model, data);
       mujoco.mj_step(model, data);
+      if (pedalQadr >= 0) {
+        const pq = qpos[pedalQadr];
+        if (!pedalDown && pq >= constants.PEDAL_ENGAGE_RAD) pedalDown = true;
+        else if (pedalDown && pq < constants.PEDAL_RELEASE_RAD) {
+          pedalDown = false;
+          for (const [pitch, ev] of [...activeSound.entries()]) {
+            if (!kp[pitch - constants.MIDI_MIN]) {
+              ev.soundEndS = data.time;
+              activeSound.delete(pitch);
+            }
+          }
+        }
+      }
       for (let i = 0; i < constants.NUM_KEYS; i++) {
         const q = qpos[keyQadr[i]];
+        const pitch = constants.MIDI_MIN + i;
         if (!kp[i] && q >= constants.PRESS_ANGLE_RAD) {
           kp[i] = 1;
-          evs.push({ timeS: data.time, pitch: constants.MIDI_MIN + i });
+          if (activeSound.has(pitch)) activeSound.get(pitch).soundEndS = data.time;
+          const ev = { timeS: data.time, keyUpS: null, soundEndS: null, pitch };
+          evs.push(ev);
+          activeSound.set(pitch, ev);
         } else if (kp[i] && q < constants.RELEASE_ANGLE_RAD) {
           kp[i] = 0;
+          const ev = activeSound.get(pitch);
+          if (ev) {
+            ev.keyUpS = data.time;
+            if (!pedalDown) {
+              ev.soundEndS = data.time;
+              activeSound.delete(pitch);
+            }
+          }
         }
       }
     }
   }
+  for (const ev of activeSound.values()) ev.soundEndS = data.time;
 
   const verified = judgeEvents(evs);
   console.log(
     `[STAGE 3: RELOADED JSON E2E VERIFIED] Planned=${retainedNotes.length}, Strikes=${evs.length}, Hits=${verified.hits}/${retainedNotes.length} (${((100 * verified.hits) / retainedNotes.length).toFixed(2)}%), Mis-Strikes (误触)=${verified.fpCount}, MAE=${verified.maeMs.toFixed(1)}ms`
   );
+
+  // Print physical articulation duration buckets
+  const matched = new Set();
+  const buckets = { short: [], med: [], long: [], vlong: [] };
+  for (const ev of evs) {
+    let best = null;
+    let be = 1e9;
+    for (const n of retainedNotes) {
+      if (n.pitch !== ev.pitch || matched.has(n.id)) continue;
+      const e = Math.abs(ev.timeS - n.startS);
+      if (e <= 0.18 && e < be) {
+        be = e;
+        best = n;
+      }
+    }
+    if (best) {
+      matched.add(best.id);
+      const scoreDur = best.endS - best.startS;
+      const keyDur = (ev.keyUpS ?? data.time) - ev.timeS;
+      const soundDur = (ev.soundEndS ?? data.time) - ev.timeS;
+      const b =
+        scoreDur <= 0.22 ? 'short' : scoreDur <= 0.50 ? 'med' : scoreDur <= 1.10 ? 'long' : 'vlong';
+      buckets[b].push({ scoreDur, keyDur, soundDur });
+    }
+  }
+  const avg = (arr, k) => (arr.reduce((s, x) => s + x[k], 0) / Math.max(1, arr.length)).toFixed(3);
+  for (const [b, arr] of Object.entries(buckets)) {
+    console.log(
+      `  Articulation ${b.padEnd(6)} (n=${String(arr.length).padStart(4)}): scoreDur=${avg(arr, 'scoreDur')}s | physicalKeyHold=${avg(arr, 'keyDur')}s | acousticSustain=${avg(arr, 'soundDur')}s`
+    );
+  }
   if (verified.fpCount > 0) {
     for (const f of verified.fp) {
       console.log(`   Remaining FP: t=${f.timeS.toFixed(3)}s pitch=${f.pitch}`);

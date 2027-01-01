@@ -2,10 +2,10 @@
   {
     "id": "chiquitita_abba",
     "title": "Chiquitita",
-    "titleZh": "ABBA\u300aChiquitita\u300b",
+    "titleZh": "ABBA《Chiquitita》",
     "composer": "ABBA",
     "category": "rapid",
-    "badge": "2110/2112 \u00b7 0 \u8bef\u89e6",
+    "badge": "2111/2112 · 0 误触",
     "noteCount": 2112,
     "rawMidiNoteCount": 2333,
     "durationS": 332.92,
@@ -13,21 +13,33 @@
       "left",
       "right"
     ],
-    "hasPedal": false,
+    "hasPedal": true,
     "planUrl": "sim/piano/plans/chiquitita_abba.json",
     "midiUrl": "sim/piano/midis/chiquitita_abba.mid",
     "zeroShot": false,
     "sections": [
-      { "label": "\u524d\u594f\u53cc\u97f3 0:01", "timeS": 0.4 },
-      { "label": "\u4e3b\u6b4c 0:36", "timeS": 35.3 },
-      { "label": "\u591a\u58f0\u90e8\u526f\u6b4c 1:58", "timeS": 117.3 },
-      { "label": "\u7ecf\u5178\u94a2\u7434\u5c3e\u594f 4:50", "timeS": 289.4 }
+      {
+        "label": "前奏双音 0:01",
+        "timeS": 0.4
+      },
+      {
+        "label": "主歌 0:36",
+        "timeS": 35.3
+      },
+      {
+        "label": "多声部副歌 1:58",
+        "timeS": 117.3
+      },
+      {
+        "label": "经典钢琴尾奏 4:50",
+        "timeS": 290.0
+      }
     ]
   },
   {
     "id": "la_campanella",
     "title": "La Campanella",
-    "titleZh": "\u674e\u65af\u7279\u300a\u949f\u300b",
+    "titleZh": "李斯特《钟》",
     "composer": "F. Liszt",
     "category": "rapid",
     "badge": "332/332 PASS",
@@ -42,8 +54,8 @@
   },
   {
     "id": "fur_elise",
-    "title": "F\u00fcr Elise",
-    "titleZh": "\u81f4\u7231\u4e3d\u4e1d",
+    "title": "Für Elise",
+    "titleZh": "致爱丽丝",
     "composer": "L. van Beethoven",
     "category": "classical",
     "badge": "Blind 100% PASS",
@@ -58,7 +70,7 @@
   {
     "id": "bimanual_accompaniment",
     "title": "Bimanual Accompaniment",
-    "titleZh": "\u53cc\u624b\u4f34\u594f\u4e0e\u4e3b\u65cb\u5f8b",
+    "titleZh": "双手伴奏与主旋律",
     "composer": "Dev Suite #11",
     "category": "bimanual",
     "badge": "Bimanual 23/23",
@@ -74,7 +86,7 @@
   {
     "id": "sustain_pedal_etude",
     "title": "Sustain Pedal Etude",
-    "titleZh": "\u5ef6\u97f3\u8e0f\u677f\u7ec3\u4e60\u66f2 (CC64)",
+    "titleZh": "延音踏板练习曲 (CC64)",
     "composer": "Dev Suite #12",
     "category": "bimanual",
     "badge": "Physical Pedal",
@@ -90,7 +102,7 @@
   {
     "id": "ode_to_joy",
     "title": "Ode to Joy",
-    "titleZh": "\u6b22\u4e50\u9882",
+    "titleZh": "欢乐颂",
     "composer": "L. van Beethoven",
     "category": "classical",
     "badge": "62/62 PASS",
@@ -105,7 +117,7 @@
   {
     "id": "jingle_bells",
     "title": "Jingle Bells",
-    "titleZh": "\u94c3\u513f\u54cd\u53ee\u5f53",
+    "titleZh": "铃儿响叮当",
     "composer": "J. Pierpont",
     "category": "classical",
     "badge": "51/51 PASS",
@@ -120,7 +132,7 @@
   {
     "id": "twinkle_twinkle",
     "title": "Twinkle Twinkle",
-    "titleZh": "\u5c0f\u661f\u661f",
+    "titleZh": "小星星",
     "composer": "Traditional",
     "category": "classical",
     "badge": "42/42 PASS",
@@ -135,7 +147,7 @@
   {
     "id": "greensleeves",
     "title": "Greensleeves",
-    "titleZh": "\u7eff\u8896\u5b50",
+    "titleZh": "绿袖子",
     "composer": "Traditional English",
     "category": "classical",
     "badge": "Blind 100% Recall",
@@ -150,7 +162,7 @@
   {
     "id": "canon_in_d",
     "title": "Canon in D",
-    "titleZh": "D\u5927\u8c03\u5361\u519c",
+    "titleZh": "D大调卡农",
     "composer": "J. Pachelbel",
     "category": "classical",
     "badge": "Blind Test",
@@ -166,7 +178,7 @@
   {
     "id": "minuet_in_g",
     "title": "Minuet in G",
-    "titleZh": "G\u5927\u8c03\u5c0f\u6b65\u821e\u66f2",
+    "titleZh": "G大调小步舞曲",
     "composer": "C. Petzold / J. S. Bach",
     "category": "classical",
     "badge": "Blind Test",
@@ -181,7 +193,7 @@
   {
     "id": "swan_lake",
     "title": "Swan Lake Theme",
-    "titleZh": "\u5929\u9e45\u6e56\u4e3b\u9898",
+    "titleZh": "天鹅湖主题",
     "composer": "P. I. Tchaikovsky",
     "category": "classical",
     "badge": "Blind 93.6%",
@@ -197,7 +209,7 @@
   {
     "id": "c_major_scale",
     "title": "C Major Scale",
-    "titleZh": "C\u5927\u8c03\u97f3\u9636",
+    "titleZh": "C大调音阶",
     "composer": "Dev Suite #01",
     "category": "etude",
     "badge": "15/15 PASS",
@@ -212,7 +224,7 @@
   {
     "id": "chromatic_scale",
     "title": "Chromatic Scale",
-    "titleZh": "13\u97f3\u534a\u97f3\u9636",
+    "titleZh": "13音半音阶",
     "composer": "Dev Suite #03",
     "category": "etude",
     "badge": "Black & White",

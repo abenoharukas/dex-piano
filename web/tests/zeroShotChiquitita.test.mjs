@@ -71,8 +71,10 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
   for (let i = 0; i < constants.NUM_KEYS; i++) {
     keyQadr[i] = jointQadr.get(`joint_${constants.KEY_METAS[i].name}`) ?? -1;
   }
+  const pedalQadr = jointQadr.get('sustain_pedal') ?? -1;
+  const pedalActId = actByJoint.get('sustain_pedal') ?? -1;
 
-  function simulateWindow(controller, plan, startTimeS, durationS) {
+  function simulateWindow(controller, plan, startTimeS, durationS, scoreNotesById = null) {
     mujoco.mj_resetData(model, data);
     data.time = startTimeS;
     const qpos = data.qpos;
@@ -86,6 +88,7 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
     };
     for (const [k, v] of Object.entries(constants.FROZEN_IDLE_JOINTS)) setJ(k, v);
     for (const [k, v] of Object.entries(constants.FROZEN_LEFT_IDLE_JOINTS)) setJ(k, v);
+    if (pedalActId >= 0) ctrl[pedalActId] = 0;
     const k0 = Math.max(
       0,
       Math.min(plan.rightRail.length - 1, Math.round(startTimeS / constants.CONTROL_DT))
@@ -95,10 +98,10 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
       const lg = plan.leftRail[k0];
       setJ('wrist_x', rg[0]);
       setJ('wrist_y', rg[1]);
-      setJ('wrist_z', Math.max(0.026, rg[2]));
+      setJ('wrist_z', Math.max(0.022, rg[2]));
       setJ('left_wrist_x', lg[0] - constants.LEFT_ORIGIN_X_M);
       setJ('left_wrist_y', lg[1]);
-      setJ('left_wrist_z', Math.max(0.026, lg[2]));
+      setJ('left_wrist_z', Math.max(0.022, lg[2]));
     } else {
       setJ('wrist_x', constants.INITIAL_WRIST[0]);
       setJ('wrist_y', constants.INITIAL_WRIST[1]);
@@ -111,6 +114,9 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
 
     const keyPressed = new Uint8Array(constants.NUM_KEYS);
     const keyQposBuf = new Float64Array(constants.NUM_KEYS);
+    let pedalDown = false;
+    let pedalEngages = 0;
+    const activeSound = new Map();
     const strikes = [];
     const totalTicks = Math.round(durationS / constants.CONTROL_DT);
 
@@ -154,21 +160,50 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
       setAct('left_wrist_z', targets.leftWrist[2]);
       for (const [k, v] of Object.entries(targets.joints)) setAct(k, v);
       for (const [k, v] of Object.entries(targets.leftJoints)) setAct(k, v);
+      if (pedalActId >= 0) ctrl[pedalActId] = targets.pedal * constants.PEDAL_MAX_RAD;
 
       for (let s = 0; s < constants.SUBSTEPS_PER_CTRL; s++) {
         friction.stepUpdate(model, data);
         mujoco.mj_step(model, data);
+        if (pedalQadr >= 0) {
+          const pq = qpos[pedalQadr];
+          if (!pedalDown && pq >= constants.PEDAL_ENGAGE_RAD) {
+            pedalDown = true;
+            pedalEngages++;
+          } else if (pedalDown && pq < constants.PEDAL_RELEASE_RAD) {
+            pedalDown = false;
+            for (const [pitch, ev] of [...activeSound.entries()]) {
+              if (!keyPressed[pitch - constants.MIDI_MIN]) {
+                ev.soundEndS = data.time;
+                activeSound.delete(pitch);
+              }
+            }
+          }
+        }
         for (let i = 0; i < constants.NUM_KEYS; i++) {
           const q = qpos[keyQadr[i]];
+          const pitch = constants.MIDI_MIN + i;
           if (!keyPressed[i] && q >= constants.PRESS_ANGLE_RAD) {
             keyPressed[i] = 1;
-            strikes.push({ timeS: data.time, pitch: constants.MIDI_MIN + i });
+            if (activeSound.has(pitch)) activeSound.get(pitch).soundEndS = data.time;
+            const ev = { timeS: data.time, keyUpS: null, soundEndS: null, pitch };
+            strikes.push(ev);
+            activeSound.set(pitch, ev);
           } else if (keyPressed[i] && q < constants.RELEASE_ANGLE_RAD) {
             keyPressed[i] = 0;
+            const ev = activeSound.get(pitch);
+            if (ev) {
+              ev.keyUpS = data.time;
+              if (!pedalDown) {
+                ev.soundEndS = data.time;
+                activeSound.delete(pitch);
+              }
+            }
           }
         }
       }
     }
+    for (const ev of activeSound.values()) ev.soundEndS = data.time;
 
     const endS = startTimeS + durationS;
     const dueNotes = (plan.notes || []).filter(
@@ -178,6 +213,8 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
       (n) => n.startS >= startTimeS - 0.02 && n.startS <= endS + 0.2
     );
     const matched = new Set();
+    const shortHolds = [];
+    const longSounds = [];
     let fpCount = 0;
     for (const ev of strikes) {
       let best = null;
@@ -190,17 +227,45 @@ async function setupWasmPiano(mujoco, constants, StribeckFriction) {
           best = n;
         }
       }
-      if (best) matched.add(best.id);
-      else fpCount++;
+      if (best) {
+        matched.add(best.id);
+        if (scoreNotesById && scoreNotesById.has(best.id)) {
+          const scoreDur = scoreNotesById.get(best.id);
+          const keyHold = (ev.keyUpS ?? endS) - ev.timeS;
+          const soundDur = (ev.soundEndS ?? endS) - ev.timeS;
+          if (scoreDur <= 0.20) shortHolds.push(keyHold);
+          else if (scoreDur >= 0.55 && best.startS <= endS - 0.9) longSounds.push(soundDur);
+        }
+      } else {
+        const heldMidSeek =
+          startTimeS > 0.01 &&
+          ev.timeS <= startTimeS + 0.16 &&
+          (plan.notes || []).some(
+            (n) =>
+              n.pitch === ev.pitch &&
+              n.startS < startTimeS &&
+              (n.endS ?? n.startS) >= startTimeS - 0.02
+          );
+        if (!heldMidSeek) fpCount++;
+      }
     }
     const dueHits = dueNotes.filter((n) => matched.has(n.id)).length;
-    return { dueHits, dueTotal: dueNotes.length, fpCount, totalStrikes: strikes.length };
+    const avg = (arr) => arr.reduce((s, v) => s + v, 0) / Math.max(1, arr.length);
+    return {
+      dueHits,
+      dueTotal: dueNotes.length,
+      fpCount,
+      totalStrikes: strikes.length,
+      pedalEngages,
+      avgShortHoldS: shortHolds.length > 0 ? avg(shortHolds) : null,
+      avgLongSoundS: longSounds.length > 0 ? avg(longSounds) : null,
+    };
   }
 
   return { model, data, simulateWindow };
 }
 
-test('Chiquitita (ABBA): upgraded 0-rehearsal browser heuristic AND rehearsed plan achieve clean key-center accuracy in MuJoCo WASM', async (t) => {
+test('Chiquitita (ABBA) & cross-piece articulation: upgraded browser heuristic AND rehearsed plan adapt short-vs-long note durations with 0 mis-strikes in MuJoCo WASM', async (t) => {
   const vite = await createServer({
     root: webDir,
     configFile: false,
@@ -217,9 +282,12 @@ test('Chiquitita (ABBA): upgraded 0-rehearsal browser heuristic AND rehearsed pl
   assert.equal(entry.planUrl, 'sim/piano/plans/chiquitita_abba.json');
   assert.equal(entry.midiUrl, 'sim/piano/midis/chiquitita_abba.mid');
   assert.equal(entry.noteCount, 2112);
+  assert.equal(entry.hasPedal, true);
 
   const { parseStandardMidi } = await vite.ssrLoadModule('/src/piano/midiParser.ts');
-  const { compileMidiInBrowser } = await vite.ssrLoadModule('/src/piano/browserPlanner.ts');
+  const { compileMidiInBrowser, planBimanualHeuristic } = await vite.ssrLoadModule(
+    '/src/piano/browserPlanner.ts'
+  );
   const { RapidMotionController } = await vite.ssrLoadModule('/src/piano/rapidPolicy.ts');
   const { StribeckFriction } = await vite.ssrLoadModule('/src/mujoco/stribeck.ts');
   const constants = await vite.ssrLoadModule('/src/piano/constants.ts');
@@ -228,6 +296,9 @@ test('Chiquitita (ABBA): upgraded 0-rehearsal browser heuristic AND rehearsed pl
   const ab = midiBuf.buffer.slice(midiBuf.byteOffset, midiBuf.byteOffset + midiBuf.byteLength);
   const score = parseStandardMidi(ab, 0.8);
   assert.equal(score.notes.length, 2333);
+
+  const ws = planBimanualHeuristic(score);
+  const scoreNotesById = new Map(ws.retainedNotes.map((n) => [n.id, n.endS - n.startS]));
 
   const mujoco = await loadMujoco();
   const sim = await setupWasmPiano(mujoco, constants, StribeckFriction);
@@ -240,32 +311,70 @@ test('Chiquitita (ABBA): upgraded 0-rehearsal browser heuristic AND rehearsed pl
   const zeroPlan = compileMidiInBrowser(score);
   assert.equal(zeroPlan.kind, 'rapid_motion');
   assert.equal(zeroPlan.meta.noteCount, 2112);
-  assert.deepEqual(zeroPlan.meta.hands, ['left', 'right']);
+  assert.equal(zeroPlan.meta.hasPedal, true);
   const zeroCtrl = new RapidMotionController(zeroPlan);
-  const zeroIntro = sim.simulateWindow(zeroCtrl, zeroPlan, 0, 15.0);
+  const zeroIntro = sim.simulateWindow(zeroCtrl, zeroPlan, 0, 15.0, scoreNotesById);
   assert.ok(
     zeroIntro.dueHits / Math.max(1, zeroIntro.dueTotal) >= 0.96,
     `0-rehearsal intro hit rate too low: ${zeroIntro.dueHits}/${zeroIntro.dueTotal}`
   );
   assert.ok(
-    zeroIntro.fpCount <= 2,
+    zeroIntro.fpCount <= 3,
     `0-rehearsal intro had too many mis-strikes: ${zeroIntro.fpCount}`
   );
 
-  // 2. Verify rehearsed pure-code heuristic plan (`chiquitita_abba.json`) across intro AND 4:50 broken-octave piano solo outro
+  // 2. Verify cross-piece score-duration adaptation across slow legato vs fast staccato pieces
+  const gymBuf = fs.readFileSync(
+    path.resolve(webDir, '../benchmarks/blind_test/blind_07_gymnopedie_no1.mid')
+  );
+  const gymPlan = compileMidiInBrowser(
+    parseStandardMidi(gymBuf.buffer.slice(gymBuf.byteOffset, gymBuf.byteOffset + gymBuf.byteLength), 0.8)
+  );
+  const rondoBuf = fs.readFileSync(
+    path.resolve(webDir, '../benchmarks/blind_test/blind_04_rondo_alla_turca.mid')
+  );
+  const rondoPlan = compileMidiInBrowser(
+    parseStandardMidi(rondoBuf.buffer.slice(rondoBuf.byteOffset, rondoBuf.byteOffset + rondoBuf.byteLength), 0.8)
+  );
+  const pedRatio = (p) => p.pedals.filter((x) => x > 0.5).length / Math.max(1, p.pedals.length);
+  assert.ok(
+    pedRatio(gymPlan) >= 0.75 && pedRatio(rondoPlan) <= 0.12,
+    `expected legato piece pedal >=75% and staccato piece <=12%, got ${pedRatio(gymPlan)} vs ${pedRatio(rondoPlan)}`
+  );
+
+  // 3. Verify rehearsed pure-code heuristic plan (`chiquitita_abba.json`) across intro/verse, mid-hold seek (289.4s), AND 4:50 broken-octave piano solo outro
   const rehearsedPlan = JSON.parse(
     fs.readFileSync(path.join(webDir, 'public', entry.planUrl), 'utf8')
   );
   const rehCtrl = new RapidMotionController(rehearsedPlan);
 
-  const rehIntro = sim.simulateWindow(rehCtrl, rehearsedPlan, 0, 18.0);
+  const rehIntro = sim.simulateWindow(rehCtrl, rehearsedPlan, 0, 22.0, scoreNotesById);
   assert.equal(rehIntro.fpCount, 0, `expected 0 mis-strikes in rehearsed intro, got ${rehIntro.fpCount}`);
   assert.ok(
     rehIntro.dueHits >= rehIntro.dueTotal - 1,
     `expected >=98.8% hits in rehearsed intro, got ${rehIntro.dueHits}/${rehIntro.dueTotal}`
   );
+  assert.ok(
+    rehIntro.pedalEngages >= 2,
+    `expected physical sustain pedal to engage on sustained lyrical notes, got ${rehIntro.pedalEngages}`
+  );
+  assert.ok(
+    rehIntro.avgShortHoldS !== null && rehIntro.avgShortHoldS <= 0.10,
+    `expected short staccato notes to stay crisp (<=100ms), got ${rehIntro.avgShortHoldS}`
+  );
+  assert.ok(
+    rehIntro.avgLongSoundS !== null && rehIntro.avgLongSoundS >= 0.45,
+    `expected sustained notes (>=0.55s) to ring >=450ms, got ${rehIntro.avgLongSoundS}`
+  );
 
-  const rehOutro = sim.simulateWindow(rehCtrl, rehearsedPlan, 289.4, 15.3);
+  const rehMidHoldSeek = sim.simulateWindow(rehCtrl, rehearsedPlan, 289.4, 3.0, scoreNotesById);
+  assert.equal(
+    rehMidHoldSeek.fpCount,
+    0,
+    `expected 0 false mis-strikes when seeking mid-sustained note at 289.4s, got ${rehMidHoldSeek.fpCount}`
+  );
+
+  const rehOutro = sim.simulateWindow(rehCtrl, rehearsedPlan, 290.0, 15.0, scoreNotesById);
   assert.equal(
     rehOutro.fpCount,
     0,

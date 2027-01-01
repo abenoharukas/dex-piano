@@ -16,6 +16,7 @@ export interface SerializedJudgeNote {
   id: number;
   pitch: number;
   startS: number;
+  endS?: number;
 }
 
 export interface SerializedRapidMotionPlan {

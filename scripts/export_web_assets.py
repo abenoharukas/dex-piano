@@ -63,7 +63,7 @@ SHOWCASE_PIECES = [
         "titleZh": "ABBA《Chiquitita》",
         "composer": "ABBA",
         "category": "rapid",
-        "badge": "2110/2112 · 0 误触",
+        "badge": "2111/2112 · 0 误触",
         "rawMidiNoteCount": 2333,
         "midiUrl": "sim/piano/midis/chiquitita_abba.mid",
         "zeroShot": False,
@@ -71,7 +71,7 @@ SHOWCASE_PIECES = [
             {"label": "前奏双音 0:01", "timeS": 0.4},
             {"label": "主歌 0:36", "timeS": 35.3},
             {"label": "多声部副歌 1:58", "timeS": 117.3},
-            {"label": "经典钢琴尾奏 4:50", "timeS": 289.4},
+            {"label": "经典钢琴尾奏 4:50", "timeS": 290.0},
         ],
     },
     {

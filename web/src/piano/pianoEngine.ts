@@ -266,6 +266,7 @@ export class PianoSimEngine {
         id: a.noteId,
         pitch: a.pitch,
         startS: a.targetStartS,
+        endS: a.targetEndS,
       }));
     } else if (plan.notes && plan.notes.length > 0) {
       this.judgeTargets = plan.notes;
@@ -574,9 +575,16 @@ export class PianoSimEngine {
     if (bestTarget) {
       this.matchedActionIds.add(bestTarget.id);
       this.matchedAbsErrSumS += bestErr;
-    } else {
-      this.falseStrikesCount++;
+      return;
     }
+    // If user seeked into the middle of an already-sustained chord, pressing the held key right after seek is valid continuation
+    if (this.seekOriginS > 0.01 && strikeTimeS <= this.seekOriginS + 0.16 && cands) {
+      const held = cands.find(
+        (a) => a.startS < this.seekOriginS && (a.endS ?? a.startS) >= this.seekOriginS - 0.02
+      );
+      if (held) return;
+    }
+    this.falseStrikesCount++;
   }
 
   private stepControlTick(): void {

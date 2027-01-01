@@ -3,7 +3,9 @@
  *
  * Uses MuJoCo-measured mode-aware 3D silicone pad forward kinematics (`KIN`),
  * cross-track unison deduplication, bimanual Beam-DP finger/hand assignment,
- * tucked idle fingers, and vertical high-clearance (`z = +32 mm`) strikes
+ * score-duration-aware physical finger holding (stationary wrist dwell for sustained notes
+ * vs crisp quick-release for staccato notes), harmony-aware heuristic damper pedaling,
+ * tucked idle fingers, and vertical high-clearance (`z = +32 mm`) transits
  * driven by `RapidMotionController`'s 50 Hz inverted `rail()` servo.
  *
  * Strictly ZERO machine learning / neural networks — 100% score-driven geometry & timing.
@@ -20,7 +22,7 @@ import {
   type FingerName,
   type HandSide,
 } from './constants';
-import type { ParsedMidiNote, ParsedMidiScore } from './midiParser';
+import type { ParsedMidiNote, ParsedMidiPedal, ParsedMidiScore } from './midiParser';
 import type { SerializedNoteAction, SerializedPianistPlan, SerializedWaypoint } from './policy';
 import {
   LEFT_JOINT_KEYS,
@@ -44,6 +46,8 @@ export interface IkTableData {
 
 export interface PlannedHandStrike {
   tick: number;
+  holdEndTick: number;
+  fingerEndTicks: number[];
   x: number;
   y: number;
   z: number;
@@ -302,7 +306,21 @@ function buildHandPoses(notes: ParsedMidiNote[], sign: 1 | -1): Array<PlannedHan
       return (b && mixed ? 0.57 : !b && mixed ? 0.66 : 0.64) - (f === 4 ? 0.03 : 0);
     });
 
-    out.push({ tick, x: wx, y: wy, z: wz, notes, fingers, yaw, rolls, r2s, r3s, cost });
+    out.push({
+      tick,
+      holdEndTick: tick,
+      fingerEndTicks: notes.map(() => tick),
+      x: wx,
+      y: wy,
+      z: wz,
+      notes,
+      fingers,
+      yaw,
+      rolls,
+      r2s,
+      r3s,
+      cost,
+    });
   }
   return out;
 }
@@ -363,6 +381,52 @@ function travelCost(prev: PlannedHandStrike | null, cur: PlannedHandStrike | nul
   );
 }
 
+/**
+ * Computes safe stationary physical finger-hold ticks (`fingerEndTicks` & `holdEndTick`)
+ * directly from each MIDI note's score duration (`endS - startS`):
+ * - Short / staccato notes (`<= 0.20 s`) release immediately (`fingerEndTick = a.tick`, ~65 ms crisp touch).
+ * - Sustained notes (`> 0.20 s`) keep the wrist 100% stationary at `(a.x, a.y)` and fingers
+ *   physically holding their keys down until `note.endS - 0.045 s`, bounded strictly by the
+ *   vertical-lift + horizontal-travel lead time needed for the next strike or cross-hand yield.
+ */
+function assignScoreDurationHoldTicks(
+  events: PlannedHandStrike[],
+  otherEvents: PlannedHandStrike[],
+  isLeft: boolean,
+  size: number
+): void {
+  for (let i = 0; i < events.length; i++) {
+    const a = events[i];
+    const next = i + 1 < events.length ? events[i + 1] : null;
+    let maxEnd = size - 10;
+
+    if (next) {
+      const dist = Math.max(Math.abs(next.x - a.x), Math.abs(next.y - a.y));
+      const needTravel = Math.ceil(dist / 0.028) + 3;
+      maxEnd = Math.min(maxEnd, next.tick - needTravel - 4);
+    }
+
+    for (const b of otherEvents) {
+      if (b.tick <= a.tick) continue;
+      const minGap = 0.152;
+      const overlap = isLeft ? a.x + minGap - b.x : b.x + minGap - a.x;
+      if (overlap > 0) {
+        const yieldTicks = Math.ceil(overlap / 0.028) + 8;
+        maxEnd = Math.min(maxEnd, b.tick - yieldTicks);
+      }
+    }
+
+    maxEnd = Math.max(a.tick, maxEnd);
+    a.fingerEndTicks = a.notes.map((n) => {
+      const dur = n.endS - n.startS;
+      if (dur <= 0.20) return a.tick;
+      const wantEnd = Math.round((n.endS - 0.045) / CONTROL_DT);
+      return Math.max(a.tick, Math.min(maxEnd, Math.min(a.tick + 130, wantEnd)));
+    });
+    a.holdEndTick = Math.max(a.tick, ...a.fingerEndTicks);
+  }
+}
+
 function compileHandTimeline(
   events: PlannedHandStrike[],
   sign: 1 | -1,
@@ -391,42 +455,62 @@ function compileHandTimeline(
   }
 
   const joints = Array.from({ length: size }, () => ({ ...idle }));
-  const xyz: [number, number, number][] = [];
+  const xyz: [number, number, number][] = new Array(size);
   let start = 0;
 
   for (let ei = 0; ei < events.length; ei++) {
     const a = events[ei];
-    if (a.fingers.includes(0)) {
-      for (let k = Math.max(0, a.tick - 15); k < Math.min(size, a.tick + 2); k++) {
-        joints[k][`${name}_thumb_yaw1_joint`] = sign * 1.01;
-      }
-    }
-    const end = a.tick - 1;
-    for (let k = start; k < end; k++) {
-      const u = (k + 1 - start) / Math.max(1, end - start);
-      xyz.push([x + (a.x - x) * u, y + (a.y - y) * u, 0.032]);
+    const holdEnd = a.holdEndTick;
+    const arriveEnd = Math.max(start, a.tick - 1);
+
+    // 1. Horizontal transit strictly at high clearance z = +32 mm during [start .. arriveEnd)
+    for (let k = start; k < arriveEnd && k < size; k++) {
+      const u = (k + 1 - start) / Math.max(1, arriveEnd - start);
+      xyz[k] = [x + (a.x - x) * u, y + (a.y - y) * u, 0.032];
     }
     x = a.x;
     y = a.y;
-    for (let k = Math.max(start, end); k < a.tick; k++) {
-      xyz.push([x, y, a.z]);
-    }
-    start = a.tick;
 
+    // 2. Vertical strike & stationary key-hold dwell at exact (a.x, a.y) through holdEnd
+    for (let k = arriveEnd; k <= holdEnd && k < size; k++) {
+      const zTarget = k < holdEnd ? a.z : a.z + 0.015;
+      xyz[k] = [x, y, zTarget];
+    }
+    for (const [di, dz] of [
+      [-3, 0.021],
+      [-2, 0.010],
+    ] as const) {
+      const k = a.tick + di;
+      if (k >= start && k < size && xyz[k]) {
+        xyz[k] = [xyz[k][0], xyz[k][1], Math.min(xyz[k][2], a.z + dz)];
+      }
+    }
+    start = Math.min(size, holdEnd + 1);
+
+    // 3. Per-finger preshape, strike, and individual score-duration hold
     const prev = ei > 0 ? events[ei - 1] : null;
     for (let idx = 0; idx < a.fingers.length; idx++) {
       const f = a.fingers[idx];
+      const fEnd = a.fingerEndTicks[idx];
       const yaw = a.yaw[idx];
       let roll = a.rolls[idx];
       const j = `${name}_${FINGERS[f]}`;
-      if (f > 0) {
-        for (let k = Math.max(0, a.tick - 6); k < Math.min(size, a.tick + 2); k++) {
+
+      if (f === 0) {
+        for (let k = Math.max(0, a.tick - 15); k < Math.min(size, fEnd + 2); k++) {
+          joints[k][`${name}_thumb_yaw1_joint`] = sign * 1.01;
+        }
+      } else {
+        for (let k = Math.max(0, a.tick - 6); k < Math.min(size, fEnd + 2); k++) {
           joints[k][`${j}-finger_yaw_joint`] = yaw;
         }
       }
-      const late = Boolean(prev && prev.fingers.includes(0) && f > 0 && a.tick - prev.tick <= 2);
+
+      const late = Boolean(
+        prev && prev.fingers.includes(0) && f > 0 && a.tick - prev.holdEndTick <= 2
+      );
       if (late) roll = 1.22;
-      for (let k = Math.max(0, a.tick - (late ? 2 : 5)); k < Math.min(size, a.tick); k++) {
+      for (let k = Math.max(0, a.tick - (late ? 2 : 5)); k < Math.min(size, fEnd); k++) {
         if (f > 0) {
           joints[k][`${j}-finger_roll2_joint`] = a.r2s[idx];
           joints[k][`${j}-finger_roll3_joint`] = a.r3s[idx];
@@ -438,28 +522,11 @@ function compileHandTimeline(
     }
   }
 
-  while (xyz.length < size) xyz.push([x, y, 0.032]);
-
+  for (let k = start; k < size; k++) xyz[k] = [x, y, 0.032];
   for (const a of events) {
-    for (const [di, dz] of [
-      [-3, 0.021],
-      [-2, 0.010],
-      [-1, 0.0],
-      [0, 0.015],
-      [1, 0.024],
-    ] as const) {
-      const k = a.tick + di;
-      if (k >= 0 && k < size) {
-        xyz[k] = [xyz[k][0], xyz[k][1], Math.min(xyz[k][2], a.z + dz)];
-      }
-    }
-    const k = a.tick;
-    if (k >= 0 && k < size) {
-      xyz[k] = [
-        a.x + 0.23 * (xyz[k][0] - a.x),
-        a.y + 0.23 * (xyz[k][1] - a.y),
-        a.z + 0.015,
-      ];
+    const k1 = a.holdEndTick + 1;
+    if (k1 >= 0 && k1 < size && xyz[k1]) {
+      xyz[k1] = [xyz[k1][0], xyz[k1][1], Math.min(xyz[k1][2], a.z + 0.024)];
     }
   }
 
@@ -467,25 +534,129 @@ function compileHandTimeline(
 }
 
 /**
- * Core bimanual score-driven geometric planner (exposed so offline WASM physical
- * rehearsal can start from the exact same baseline workspace with zero code duplication).
+ * Compiles explicit CC64 sustain pedal events when present, or synthesizes clean
+ * harmony-aware pianist damper pedaling from score note durations (`endS - startS`)
+ * when raw MIDI lacks CC64 events:
+ * - Short/staccato passages (`< 0.44 s`) remain unpedaled (`0`) so staccatos stay crisp.
+ * - Sustained lyrical/chord notes (`>= 0.44 s`) engage the physical damper pedal (`1`)
+ *   through `note.endS`, automatically inserting a 60 ms (`3`-tick) damper-clear re-pedal
+ *   notch on any bass-root shift, semitone clash, or entry into a staccato run.
  */
-export function planBimanualHeuristic(score: ParsedMidiScore): BimanualHeuristicWorkspace {
-  // 1. Cross-track simultaneous unison deduplication (< 35 ms same-pitch merge)
-  const dedup: ParsedMidiNote[] = [];
-  const sorted = [...score.notes].sort(
-    (a, b) => a.startS - b.startS || a.pitch - b.pitch || b.velocity - a.velocity
-  );
-  for (const n of sorted) {
-    if (!MIDI_TO_META.has(n.pitch)) continue;
-    let isDup = false;
-    for (let i = Math.max(0, dedup.length - 20); i < dedup.length; i++) {
-      if (dedup[i].pitch === n.pitch && Math.abs(n.startS - dedup[i].startS) < 0.035) {
-        isDup = true;
+function buildScoreAwarePedals(
+  retainedNotes: ParsedMidiNote[],
+  rawPedals: ParsedMidiPedal[],
+  size: number
+): number[] {
+  const pedals = new Array<number>(size).fill(0);
+  if (rawPedals.length > 0) {
+    const sortedPedals = [...rawPedals].sort((a, b) => a.timeS - b.timeS);
+    let pIdx = 0;
+    let pVal = 0;
+    for (let k = 0; k < size; k++) {
+      const tLead = k * CONTROL_DT + 0.010;
+      while (pIdx < sortedPedals.length && sortedPedals[pIdx].timeS <= tLead) {
+        pVal = sortedPedals[pIdx].value >= 64 ? 1 : 0;
+        pIdx++;
+      }
+      pedals[k] = pVal;
+    }
+    return pedals;
+  }
+
+  const clusters: Array<{ startS: number; notes: ParsedMidiNote[] }> = [];
+  for (const n of retainedNotes) {
+    const last = clusters[clusters.length - 1];
+    if (last && Math.abs(n.startS - last.startS) <= 0.03) {
+      last.notes.push(n);
+    } else {
+      clusters.push({ startS: n.startS, notes: [n] });
+    }
+  }
+
+  const clearNotches: number[] = [];
+  for (let ci = 0; ci < clusters.length; ci++) {
+    const cl = clusters[ci];
+    const maxDur = Math.max(...cl.notes.map((n) => n.endS - n.startS));
+    if (maxDur < 0.44) continue;
+
+    const sustainTargetEndS = Math.min(cl.startS + maxDur - 0.035, cl.startS + 2.8);
+    let cutEndS = sustainTargetEndS;
+    const clPitches = cl.notes.map((n) => n.pitch % 12);
+    const lowestBass = Math.min(...cl.notes.map((n) => n.pitch));
+
+    for (let nj = ci + 1; nj < clusters.length; nj++) {
+      const nxt = clusters[nj];
+      if (nxt.startS >= sustainTargetEndS) break;
+      if (nxt.startS - cl.startS < 0.14) continue;
+
+      const nxtLowest = Math.min(...nxt.notes.map((n) => n.pitch));
+      const nxtMaxDur = Math.max(...nxt.notes.map((n) => n.endS - n.startS));
+      const nxt2MaxDur =
+        nj + 1 < clusters.length
+          ? Math.max(...clusters[nj + 1].notes.map((n) => n.endS - n.startS))
+          : 1.0;
+
+      const newBassRoot =
+        nxtLowest < 56 && nxtLowest !== lowestBass && nxtLowest % 12 !== lowestBass % 12;
+      const semitoneClash = nxt.notes.some((nn) =>
+        clPitches.some((pc) => {
+          const d = Math.abs((nn.pitch % 12) - pc);
+          return d === 1 || d === 11;
+        })
+      );
+      const entersStaccatoPassage =
+        nxtMaxDur <= 0.20 &&
+        nxt2MaxDur <= 0.20 &&
+        clusters[nj + 1].startS - nxt.startS <= 0.25;
+
+      if (newBassRoot || semitoneClash || entersStaccatoPassage) {
+        cutEndS = Math.min(cutEndS, nxt.startS - 0.045);
+        clearNotches.push(Math.round(nxt.startS / CONTROL_DT));
         break;
       }
     }
-    if (!isDup) {
+
+    const kLo = Math.max(0, Math.round((cl.startS + 0.03) / CONTROL_DT));
+    const kHi = Math.min(size, Math.round(cutEndS / CONTROL_DT));
+    if (kHi - kLo >= 7) {
+      for (let k = kLo; k < kHi; k++) pedals[k] = 1;
+    }
+  }
+
+  // Carve 3-tick (60 ms) clean damper-reset notches right before harmony changes
+  for (const kChange of clearNotches) {
+    for (let k = Math.max(0, kChange - 3); k < Math.min(size, kChange); k++) {
+      pedals[k] = 0;
+    }
+  }
+
+  return pedals;
+}
+
+/**
+ * Core bimanual score-driven geometric & articulation planner (exposed so offline WASM
+ * physical rehearsal starts from the exact same baseline workspace with zero code duplication).
+ */
+export function planBimanualHeuristic(score: ParsedMidiScore): BimanualHeuristicWorkspace {
+  // 1. Cross-track simultaneous unison deduplication (< 35 ms same-pitch merge, keeping longest endS)
+  const dedup: ParsedMidiNote[] = [];
+  const sorted = [...score.notes].sort(
+    (a, b) => a.startS - b.startS || a.pitch - b.pitch || b.endS - a.endS || b.velocity - a.velocity
+  );
+  for (const n of sorted) {
+    if (!MIDI_TO_META.has(n.pitch)) continue;
+    let dupIdx = -1;
+    for (let i = Math.max(0, dedup.length - 20); i < dedup.length; i++) {
+      if (dedup[i].pitch === n.pitch && Math.abs(n.startS - dedup[i].startS) < 0.035) {
+        dupIdx = i;
+        break;
+      }
+    }
+    if (dupIdx >= 0) {
+      if (n.endS > dedup[dupIdx].endS) {
+        dedup[dupIdx] = { ...dedup[dupIdx], endS: n.endS };
+      }
+    } else {
       dedup.push({ ...n, id: dedup.length });
     }
   }
@@ -563,46 +734,45 @@ export function planBimanualHeuristic(score: ParsedMidiScore): BimanualHeuristic
     retainedNotes.length > 0 ? Math.max(...retainedNotes.map((n) => n.endS)) : 1.2;
   const size = Math.max(100, Math.round(maxEndS / CONTROL_DT) + 60);
 
+  // 4. Score-duration physical finger hold assignment (long notes dwell stationary, short notes release crisply)
+  assignScoreDurationHoldTicks(leftEvents, rightEvents, true, size);
+  assignScoreDurationHoldTicks(rightEvents, leftEvents, false, size);
+
   const L = compileHandTimeline(leftEvents, -1, size);
   const R = compileHandTimeline(rightEvents, 1, size);
 
-  // 4. Bimanual horizontal collision yield between staggered left/right wrists
+  // 5. Bimanual horizontal collision yield (never displacing a submerged key-holding hand)
   for (let k = 0; k < size; k++) {
     const minGap = Math.abs(R.xyz[k][1] - L.xyz[k][1]) > 0.09 ? 0.112 : 0.145;
     const gap = minGap - (R.xyz[k][0] - L.xyz[k][0]);
     if (gap > 0) {
-      let lt = 999;
-      let rt = 999;
-      for (const a of leftEvents) {
-        const d = a.tick >= k - 1 ? a.tick - k : (k - a.tick) * 4;
-        if (d < lt) lt = Math.max(0, d);
-      }
-      for (const a of rightEvents) {
-        const d = a.tick >= k - 1 ? a.tick - k : (k - a.tick) * 4;
-        if (d < rt) rt = Math.max(0, d);
-      }
+      const lSub = L.xyz[k][2] < 0.020;
+      const rSub = R.xyz[k][2] < 0.020;
       let portion: number;
-      if (lt <= 5 && rt > 5) portion = 0.0;
-      else if (rt <= 5 && lt > 5) portion = 1.0;
-      else portion = Math.max(0, Math.min(1, 0.5 + (lt - rt) * 0.18));
+      if (lSub && !rSub) portion = 0.0;
+      else if (rSub && !lSub) portion = 1.0;
+      else {
+        let lt = 999;
+        let rt = 999;
+        for (const a of leftEvents) {
+          const d = k <= a.holdEndTick ? Math.max(0, a.tick - k) : (k - a.holdEndTick) * 4;
+          if (d < lt) lt = d;
+        }
+        for (const a of rightEvents) {
+          const d = k <= a.holdEndTick ? Math.max(0, a.tick - k) : (k - a.holdEndTick) * 4;
+          if (d < rt) rt = d;
+        }
+        if (lt <= 5 && rt > 5) portion = 0.0;
+        else if (rt <= 5 && lt > 5) portion = 1.0;
+        else portion = Math.max(0, Math.min(1, 0.5 + (lt - rt) * 0.18));
+      }
       L.xyz[k] = [L.xyz[k][0] - gap * portion, L.xyz[k][1], L.xyz[k][2]];
       R.xyz[k] = [R.xyz[k][0] + gap * (1 - portion), R.xyz[k][1], R.xyz[k][2]];
     }
   }
 
-  // 5. CC64 sustain pedal compilation onto 50 Hz ticks
-  const pedals = new Array<number>(size).fill(0);
-  const sortedPedals = [...score.pedals].sort((a, b) => a.timeS - b.timeS);
-  let pIdx = 0;
-  let pVal = 0;
-  for (let k = 0; k < size; k++) {
-    const tLead = k * CONTROL_DT + 0.010;
-    while (pIdx < sortedPedals.length && sortedPedals[pIdx].timeS <= tLead) {
-      pVal = sortedPedals[pIdx].value >= 64 ? 1 : 0;
-      pIdx++;
-    }
-    pedals[k] = pVal;
-  }
+  // 6. Explicit CC64 or harmony-aware heuristic sustain pedaling
+  const pedals = buildScoreAwarePedals(retainedNotes, score.pedals, size);
 
   return {
     retainedNotes,
@@ -639,6 +809,7 @@ export function serializeWorkspaceToRapidPlan(
       id: n.id,
       pitch: n.pitch,
       startS: Math.round(n.startS * 10000) / 10000,
+      endS: Math.round(n.endS * 10000) / 10000,
     })),
     meta: {
       noteCount: ws.retainedNotes.length,
@@ -650,7 +821,7 @@ export function serializeWorkspaceToRapidPlan(
 
 /**
  * Compiles any parsed MIDI score directly in the browser into a 50 Hz `SerializedRapidMotionPlan`
- * with exact key-center aiming and vertical strike clearance (zero per-song rehearsal needed).
+ * with exact key-center aiming, score-duration finger holding, and harmony-aware pedaling.
  */
 export function compileMidiInBrowser(
   score: ParsedMidiScore,
