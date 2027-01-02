@@ -479,11 +479,10 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Live MuJoCo Joint State & Actuator Control Monitor (Right Dock, matching Python Control Panel) */}
+      {/* Live MuJoCo Joint State & Actuator Control Monitor (Left Dock, symmetrical with Right Inspector) */}
       <JointControlPanel
         mode={mode}
         open={jointPanelOpen}
-        solo={!drawerOpen}
         metas={mode === 'piano' ? pianoTelem.actuatorMetas : baodingTelem.actuatorMetas}
         snapshot={mode === 'piano' ? pianoTelem.actuatorSnapshot : baodingTelem.actuatorSnapshot}
         onClose={() => setJointPanelOpen(false)}

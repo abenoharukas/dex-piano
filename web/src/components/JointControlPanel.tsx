@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, ChevronRight } from 'lucide-react';
+import { Activity, ChevronLeft } from 'lucide-react';
 import type { ActuatorMeta, ActuatorSnapshot } from '../mujoco/actuatorTelemetry';
 
 interface JointControlPanelProps {
   mode: 'piano' | 'baoding';
   open: boolean;
-  solo?: boolean;
   metas: readonly ActuatorMeta[];
   snapshot: ActuatorSnapshot | null;
   onClose: () => void;
@@ -27,7 +26,7 @@ function fmtVal(v: number, isSlide: boolean): string {
 }
 
 export const JointControlPanel: React.FC<JointControlPanelProps> = React.memo(
-  ({ mode, open, solo = false, metas, snapshot, onClose }) => {
+  ({ mode, open, metas, snapshot, onClose }) => {
     const [pianoFilter, setPianoFilter] = useState<PianoFilter>('all');
     const [baodingFilter, setBaodingFilter] = useState<BaodingFilter>('all');
 
@@ -73,8 +72,8 @@ export const JointControlPanel: React.FC<JointControlPanelProps> = React.memo(
     return (
       <aside
         className={`joint-panel${mode === 'baoding' ? ' baoding-height' : ''}${
-          solo ? ' solo' : ''
-        }${open ? '' : ' collapsed'}`}
+          open ? '' : ' collapsed'
+        }`}
         aria-label="MuJoCo Joint and Control Monitor"
       >
         <div className="joint-panel-head">
@@ -89,7 +88,7 @@ export const JointControlPanel: React.FC<JointControlPanelProps> = React.memo(
             onClick={onClose}
             title="收起关节与控制面板"
           >
-            <ChevronRight size={14} />
+            <ChevronLeft size={14} />
           </button>
         </div>
 
